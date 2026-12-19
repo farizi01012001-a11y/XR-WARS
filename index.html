@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>XR WARS AR 3.4 MULTIPLAYER ARENA</title>
+<title>XR WARS AR 3.6 CLASSIC MOBILE CONTROLS</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
@@ -128,6 +128,15 @@ button{color:white;cursor:pointer;font-weight:bold}
 .ammo-stack i.empty{background:#642525}
 .multi-hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);min-width:180px;max-width:48vw;padding:8px 12px;border:1px solid #58d9ff88;border-radius:9px;background:#06172dcc;text-align:center;font-size:11px;letter-spacing:1px;color:#dff7ff}.multi-hud b{display:block;color:#55eaff;margin-bottom:4px}.crosshair{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 0 7px #00d9ff}
 .controls{position:absolute;bottom:9%;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 5%;gap:8px}
+/* CLASSIC MOBILE MOVEMENT + TOUCH LOOK */
+#classicMovePad{display:none;position:absolute;left:4%;bottom:19%;z-index:6;width:142px;height:142px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;pointer-events:auto;touch-action:none;user-select:none}
+#classicMovePad button{border:1px solid #9cecffaa;border-radius:12px;background:#061c32c9;color:#e8fbff;font-size:21px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+#classicMovePad button:active,#classicMovePad button.pressed{background:#087bbdcc;border-color:#75f2ff;box-shadow:0 0 12px #23cfff88}
+#classicMovePad .up{grid-column:2;grid-row:1}#classicMovePad .left{grid-column:1;grid-row:2}#classicMovePad .right{grid-column:3;grid-row:2}#classicMovePad .down{grid-column:2;grid-row:3}
+#classicLookHint{display:none;position:absolute;top:17%;left:50%;transform:translateX(-50%);z-index:4;padding:6px 10px;border-radius:8px;background:#06172c99;color:#c9efff;font-size:11px;pointer-events:none}
+#game.classic-mode #classicMovePad{display:grid}#game.classic-mode #classicLookHint{display:block}
+#gameCanvas{touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:760px){#classicMovePad{width:124px;height:124px;bottom:18%;left:3%}#classicMovePad button{font-size:18px}.controls{bottom:4%;padding:0 4%}.round{width:68px;height:68px}.fire{width:76px;height:76px}}
 .round{width:85px;height:85px;border:3px solid white;border-radius:50%;background:#0009;font-weight:900;font-style:italic;font-size:12px}
 .round.active{background:#168fca}
 .fire{width:90px;height:90px;border:3px solid white;border-radius:50%;background:#9b2b20c9;font-weight:900;font-style:italic}
@@ -259,6 +268,13 @@ button{color:white;cursor:pointer;font-weight:bold}
   <div class="scorebar"><span id="healthText">1000</span><div class="scoreline"><div id="healthFill"></div></div></div>
   <div class="ammo"><span id="ammoCount">17</span>/17<div class="ammo-stack" id="ammoStack"></div><div id="reloadText" style="display:none;color:#55eaff;margin-top:8px">RELOADING...</div></div>
   <div class="crosshair" id="crosshair">＋</div>
+  <div id="classicLookHint">GESER AREA LAYAR UNTUK MELIHAT SEKITAR</div>
+  <div id="classicMovePad" aria-label="Kontrol gerak Classic Mode">
+   <button class="up" data-move="forward" aria-label="Maju">▲</button>
+   <button class="left" data-move="left" aria-label="Kiri">◀</button>
+   <button class="right" data-move="right" aria-label="Kanan">▶</button>
+   <button class="down" data-move="back" aria-label="Mundur">▼</button>
+  </div>
   <div id="multiHud" class="multi-hud"><b>FREE FOR ALL</b><div id="multiPlayers">MENUNGGU PEMAIN...</div></div>
   <div class="controls">
    <button class="round" id="aimButton" onclick="toggleAim()">AIM</button>
@@ -668,7 +684,9 @@ function resetMultiplayerArena(){
 
 let renderer,scene,camera,reticle,hitTestSource,xrSession=null,arStarting=false;
 let classicArena=null;
-let classicLook={down:false,x:0,y:0};
+let classicLook={down:false,x:0,y:0,pointerId:null};
+const classicMove={forward:false,back:false,left:false,right:false};
+let classicLastFrame=0,classicMoveLastTime=0;
 let drones=[],projectiles=[],effects=[],enemyProjectiles=[];
 let score=0,timeLeft=90,ammo=17,phase=0,playerHealth=1000;
 let paused=false,gameRunning=false,aiming=false,phaseActive=false;
@@ -680,15 +698,30 @@ function setupScene(){
  if(renderer)return;
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,50);
- renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer=new THREE.WebGLRenderer({alpha:true,antialias:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
  renderer.setSize(innerWidth,innerHeight);
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
  renderer.domElement.id='gameCanvas';document.body.appendChild(renderer.domElement);
  renderer.domElement.style.position='fixed';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='1';renderer.domElement.style.display='none';renderer.domElement.style.pointerEvents='none';
- renderer.domElement.addEventListener('pointerdown',e=>{if(!classicActive)return;classicLook.down=true;classicLook.x=e.clientX;classicLook.y=e.clientY;});
- window.addEventListener('pointerup',()=>classicLook.down=false);
- window.addEventListener('pointermove',e=>{if(!classicActive||!classicLook.down||!camera)return;const dx=e.clientX-classicLook.x,dy=e.clientY-classicLook.y;classicLook.x=e.clientX;classicLook.y=e.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=Math.max(-1.15,Math.min(1.15,camera.rotation.x-dy*.004));});
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!classicActive||e.button!==0)return;
+  e.preventDefault();classicLook.down=true;classicLook.pointerId=e.pointerId;classicLook.x=e.clientX;classicLook.y=e.clientY;
+  try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){ }
+ },{passive:false});
+ renderer.domElement.addEventListener('pointermove',e=>{
+  if(!classicActive||!classicLook.down||classicLook.pointerId!==e.pointerId||!camera)return;
+  e.preventDefault();const dx=e.clientX-classicLook.x,dy=e.clientY-classicLook.y;classicLook.x=e.clientX;classicLook.y=e.clientY;
+  camera.rotation.order='YXZ';camera.rotation.y-=dx*.0042;camera.rotation.x=Math.max(-1.15,Math.min(1.15,camera.rotation.x-dy*.0035));
+ },{passive:false});
+ const stopClassicLook=e=>{if(classicLook.pointerId===null||!e||e.pointerId===classicLook.pointerId){classicLook.down=false;classicLook.pointerId=null;}};
+ renderer.domElement.addEventListener('pointerup',stopClassicLook);renderer.domElement.addEventListener('pointercancel',stopClassicLook);renderer.domElement.addEventListener('lostpointercapture',stopClassicLook);
+ document.querySelectorAll('#classicMovePad button[data-move]').forEach(btn=>{
+  const key=btn.dataset.move;
+  const release=e=>{if(e){e.preventDefault();try{btn.releasePointerCapture(e.pointerId)}catch(_){}}classicMove[key]=false;btn.classList.remove('pressed')};
+  btn.addEventListener('pointerdown',e=>{if(!classicActive)return;e.preventDefault();classicMove[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId)}catch(_){ }},{passive:false});
+  btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',()=>{classicMove[key]=false;btn.classList.remove('pressed')});
+ });
  scene.add(new THREE.HemisphereLight(0xffffff,0x334466,2));
  const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);
  reticle=new THREE.Mesh(new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x55ffcc}));
@@ -897,6 +930,8 @@ function updateEnemySystems(time){
 }
 function render(time,frame){
  if(!renderer)return;
+ // Batasi render Classic ke sekitar 30 FPS agar HP kelas entry-level lebih stabil.
+ if(classicActive&&!frame){if(time-classicLastFrame<32)return;classicLastFrame=time;}
  if(frame&&hitTestSource){
   const results=frame.getHitTestResults(hitTestSource);
   if(results.length){
@@ -905,6 +940,15 @@ function render(time,frame){
   }else reticle.visible=false;
  }
  if(gameRunning&&!paused){
+  if(classicActive){
+   const dt=classicMoveLastTime?Math.min((time-classicMoveLastTime)/1000,0.05):0.033;classicMoveLastTime=time;const speed=2.8*dt;
+   const forward=new THREE.Vector3(-Math.sin(camera.rotation.y),0,-Math.cos(camera.rotation.y));
+   const right=new THREE.Vector3(Math.cos(camera.rotation.y),0,-Math.sin(camera.rotation.y));
+   const move=new THREE.Vector3();
+   if(classicMove.forward)move.add(forward);if(classicMove.back)move.sub(forward);
+   if(classicMove.right)move.add(right);if(classicMove.left)move.sub(right);
+   if(move.lengthSq()>0){move.normalize().multiplyScalar(speed);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8.35,8.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-8.35,8.35);}
+  }
   for(const obj of remotePlayerObjects.values()){obj.rotation.y+=.006;if(obj.userData.ring)obj.userData.ring.rotation.z+=.012;}
   const camPos=new THREE.Vector3();camera.getWorldPosition(camPos);
   drones.forEach(d=>{
@@ -930,7 +974,7 @@ function render(time,frame){
 function prepareMatch(modeLabel){
  clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
  clearArena();resetMultiplayerArena();score=0;ammo=17;timeLeft=90;phase=0;phaseActive=false;spawnQueue=0;
- playerHealth=1000;paused=false;aiming=false;isReloading=false;classicActive=modeLabel==='CLASSIC';
+ playerHealth=1000;paused=false;aiming=false;isReloading=false;classicActive=modeLabel==='CLASSIC';if(!classicActive)$('game').classList.remove('classic-mode');
  $('modeLabel').textContent=modeLabel;$('phaseLabel').textContent='0/5';$('timer').textContent=timeLeft;
  $('spawnButton').disabled=false;$('spawnButton').innerHTML='SPAWN<br>PHASE';
  $('aimButton').classList.remove('active');$('reloadText').style.display='none';
@@ -950,8 +994,9 @@ window.startClassic=async mode=>{
   const boundaryMat=new THREE.MeshBasicMaterial({color:0x21bfe8});
   [[0,0,-9],[0,0,9],[-9,0,0],[9,0,0]].forEach((v,i)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(i<2?18:.08,1.2,i<2?.08:18),boundaryMat);wall.position.set(v[0],.6,v[2]);classicArena.add(wall);});
   scene.add(classicArena);renderer.domElement.style.pointerEvents='auto';reticle.visible=false;camera.position.set(0,1.6,6);camera.rotation.set(0,0,0);camera.lookAt(0,1.35,0);renderer.xr.enabled=false;
-  prepareMatch('CLASSIC');
-  toast('CLASSIC MODE AKTIF • Geser layar untuk membidik.');
+  classicLook.down=false;classicLook.pointerId=null;Object.keys(classicMove).forEach(k=>classicMove[k]=false);classicLastFrame=0;classicMoveLastTime=0;
+  prepareMatch('CLASSIC');$('game').classList.add('classic-mode');
+  toast('CLASSIC MODE • Tombol panah untuk jalan, geser layar untuk melihat.');
  }catch(e){console.error(e);toast('Classic Mode gagal dibuka: '+e.message);showPage('modePage');}
 };
 
@@ -960,7 +1005,7 @@ window.startAR=async mode=>{
  if(!navigator.xr){toast('WebXR tidak tersedia. Gunakan Chrome dan HTTPS.');return}
  arStarting=true;
  try{
-  initAudio();setupScene();classicActive=false;renderer.domElement.style.pointerEvents='none';renderer.xr.enabled=true;
+  initAudio();setupScene();classicActive=false;$('game').classList.remove('classic-mode');Object.keys(classicMove).forEach(k=>classicMove[k]=false);renderer.domElement.style.pointerEvents='none';renderer.xr.enabled=true;
   const session=await navigator.xr.requestSession('immersive-ar',{
    requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],
    domOverlay:{root:document.body}
@@ -1039,7 +1084,7 @@ window.pauseGame=()=>{
  else{toast('GAME RESUMED');$('spawnButton').disabled=phaseActive||phase>=5;if(ammo===0)reloadAmmo()}
 };
 window.endGame=async()=>{
- if(!gameRunning)return;gameRunning=false;classicActive=false;if(renderer?.domElement)renderer.domElement.style.pointerEvents='none';
+ if(!gameRunning)return;gameRunning=false;classicActive=false;$('game').classList.remove('classic-mode');Object.keys(classicMove).forEach(k=>classicMove[k]=false);if(renderer?.domElement)renderer.domElement.style.pointerEvents='none';
  clearInterval(timerInterval);clearInterval(spawnTimer);clearTimeout(reloadTimer);clearInterval(respawnTimer);clearInterval(medkitTimer);
  timerInterval=null;spawnTimer=null;respawnTimer=null;medkitTimer=null;medkitBusy=false;respawning=false;isReloading=false;
  const session=xrSession;xrSession=null;
