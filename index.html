@@ -81,7 +81,7 @@ button{color:white;cursor:pointer;font-weight:bold}
 .ffa-options{display:flex;justify-content:center;gap:clamp(12px,4vw,55px);flex-wrap:wrap;color:#c7e4f8;font-size:clamp(11px,1.5vw,15px);border-top:1px solid #6ca9d455;padding-top:12px}
 .ffa-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ffa-waiting{color:#9fc7e5;font-size:clamp(11px,1.5vw,15px)}
-.ffa-start{min-width:min(260px,45vw);padding:16px 25px;background:linear-gradient(110deg,#24c878,#0d8958);border:1px solid #8affc2;color:#05251d;font-size:clamp(18px,2.5vw,28px);font-style:italic;letter-spacing:3px}
+.ffa-ready{min-width:120px;padding:14px 18px;background:#173d5c;border:1px solid #57cfff;color:#dff7ff;font-size:clamp(14px,2vw,20px);font-weight:900;letter-spacing:1px}.ffa-start{min-width:min(260px,45vw);padding:16px 25px;background:linear-gradient(110deg,#24c878,#0d8958);border:1px solid #8affc2;color:#05251d;font-size:clamp(18px,2.5vw,28px);font-style:italic;letter-spacing:3px}
 @media(max-width:650px){#roomWaiting.ffa-full{padding:10px;gap:8px}.ffa-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(105px,1fr))}.ffa-slot{min-height:105px;padding:7px}.ffa-avatar{font-size:38px}.ffa-head{gap:6px}.ffa-back{padding:8px;font-size:14px}.ffa-code{letter-spacing:1px;padding:7px}.ffa-footer{gap:6px}.ffa-start{min-width:150px;padding:12px 10px}}
 .room-panel.ffa{background:linear-gradient(#ff6b78 0 42%,#74404b 42%,#43263d)}
 .room-panel.teams{background:linear-gradient(#303052,#27294d 65%,#493d69)}
@@ -214,7 +214,7 @@ button{color:white;cursor:pointer;font-weight:bold}
     <div class="ffa-slot"><span class="slot-num">PLAYER 4</span><div class="ffa-empty"><b>＋</b>WAITING FOR PLAYER</div><button class="ffa-invite" onclick="inviteRoom()">＋ INVITE</button></div>
    </div>
    <div class="ffa-options"><span>◈ EVEN FOOTING: <b>ON</b></span><span>◈ UPGRADES COUNT: <b>OFF</b></span><span>◈ MODE: <b>FREE FOR ALL</b></span></div>
-   <div class="ffa-footer"><div><div class="ffa-waiting" id="waitingInfo">Menunggu pemain...</div><div class="ffa-waiting">Bagikan kode room agar teman bisa bergabung.</div></div><button class="ffa-start" onclick="startRoomGame()">START GAME</button></div>
+   <div class="ffa-footer"><div><div class="ffa-waiting" id="waitingInfo">Menunggu pemain...</div><div class="ffa-waiting">Bagikan kode room agar teman bisa bergabung.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ffa-ready" id="readyButton" onclick="toggleReady()">READY</button><button class="ffa-start" id="startButton" onclick="startRoomGame()" style="display:none">START GAME</button></div></div>
   </div>
  </div>
 </section>
@@ -269,6 +269,9 @@ let firebaseUser = null;
 let activeRoomCode = '';
 let activeRoomRef = null;
 let activePlayersRef = null;
+let activeRoomStateRef = null;
+let roomCountdownTimer = null;
+let roomCountdownInterval = null;
 let currentRoomIsHost = false;
 let activeRoomHostUid = '';
 
@@ -318,6 +321,8 @@ window.backModes=()=>{
  $('modeGrid').style.opacity='1';
  $('modeGrid').style.pointerEvents='auto';
  if(activePlayersRef){off(activePlayersRef);activePlayersRef=null;}
+ if(activeRoomStateRef){off(activeRoomStateRef);activeRoomStateRef=null;}
+ clearInterval(roomCountdownInterval);clearTimeout(roomCountdownTimer);
  activeRoomCode='';activeRoomRef=null;currentRoomIsHost=false;activeRoomHostUid='';
 };
 
@@ -337,13 +342,20 @@ function watchRoomPlayers(code){
    if(p){
     const avatar=document.createElement('div');avatar.className='ffa-avatar';avatar.textContent='🧑‍🚀';card.appendChild(avatar);
     const name=document.createElement('div');name.className='ffa-player-name';name.textContent=p.name||'PLAYER';card.appendChild(name);
-    const state=document.createElement('div');state.className='ffa-player-state';state.textContent=p.uid===activeRoomHostUid?'HOST':'CONNECTED';card.appendChild(state);
+    const state=document.createElement('div');state.className='ffa-player-state';state.textContent=p.uid===activeRoomHostUid?'HOST • '+(p.ready?'READY':'NOT READY'):(p.ready?'READY':'NOT READY');card.appendChild(state);
    }else{
     const empty=document.createElement('div');empty.className='ffa-empty';empty.innerHTML='<b>＋</b>WAITING FOR PLAYER';card.appendChild(empty);
     const invite=document.createElement('button');invite.className='ffa-invite';invite.textContent='＋ INVITE';invite.onclick=()=>window.inviteRoom();card.appendChild(invite);
    }
    slots.appendChild(card);
   }
+  const mine=(snapshot.val()||{})[firebaseUser?.uid];
+  $('readyButton').textContent=mine?.ready?'CANCEL READY':'READY';
+  $('startButton').style.display=currentRoomIsHost?'block':'none';
+  const allReady=players.length>=2 && players.every(p=>p.ready===true);
+  $('startButton').disabled=!allReady;
+  $('startButton').style.opacity=allReady?'1':'.45';
+  if(currentRoomIsHost && !allReady) $('waitingInfo').textContent += ' • Semua pemain harus READY';
  });
 }
 
@@ -356,7 +368,22 @@ async function registerInRoom(code, roomData){
  onDisconnect(playerRef).remove();
  activeRoomCode=code;
  activeRoomRef=ref(db,`rooms/${code}`);
+ activeRoomHostUid=roomData.host||'';
+ currentRoomIsHost=activeRoomHostUid===firebaseUser.uid;
  watchRoomPlayers(code);
+ if(activeRoomStateRef)off(activeRoomStateRef);
+ activeRoomStateRef=activeRoomRef;
+ onValue(activeRoomStateRef,snap=>{
+  const data=snap.val(); if(!data)return;
+  if(data.status==='countdown'){
+   clearInterval(roomCountdownInterval);
+   const tick=()=>{const left=Math.max(0,Math.ceil((data.countdownEndsAt-Date.now())/1000));$('waitingInfo').textContent='GAME DIMULAI DALAM '+left+' DETIK';};
+   tick(); roomCountdownInterval=setInterval(tick,200);
+  } else if(data.status==='playing'){
+   clearInterval(roomCountdownInterval); $('waitingInfo').textContent='ROOM DIMULAI!';
+   toast('ROOM DIMULAI • Bersiap masuk AR');
+  } else if(data.status==='waiting'){clearInterval(roomCountdownInterval);}
+ });
  $('roomCode').textContent=code;
  $('waitingTitle').textContent=roomData.mode+' ROOM';
  $('roomPanel').classList.remove('show');
@@ -411,12 +438,31 @@ window.inviteRoom=async()=>{
  catch(e){if(e.name!=='AbortError')toast('ROOM CODE: '+activeRoomCode)}
 };
 
+window.toggleReady=async()=>{
+ try{
+  if(!activeRoomCode||!firebaseUser)throw new Error('Belum masuk room.');
+  const playerRef=ref(db,`rooms/${activeRoomCode}/players/${firebaseUser.uid}`);
+  const snap=await get(playerRef);if(!snap.exists())throw new Error('Data pemain tidak ditemukan.');
+  await update(playerRef,{ready:!snap.val().ready});
+ }catch(error){console.error(error);toast('READY gagal: '+error.message);}
+};
+
 window.startRoomGame=async()=>{
  try{
   if(!activeRoomRef||!activeRoomCode)throw new Error('Buat atau join room terlebih dahulu.');
-  await update(activeRoomRef,{status:'starting',startedAt:Date.now()});
-  toast('ROOM DIMULAI. Sinkronisasi gameplay menyusul.');
- }catch(error){console.error(error);toast('Gagal memulai room: '+error.message);}
+  if(!currentRoomIsHost)throw new Error('Hanya HOST yang bisa memulai.');
+  const snap=await get(ref(db,`rooms/${activeRoomCode}/players`));
+  const players=Object.values(snap.val()||{});
+  if(players.length<2)throw new Error('Minimal 2 pemain untuk memulai.');
+  if(!players.every(p=>p.ready===true))throw new Error('Semua pemain harus menekan READY.');
+  const ends=Date.now()+5000;
+  await update(activeRoomRef,{status:'countdown',countdownEndsAt:ends});
+  clearTimeout(roomCountdownTimer);
+  roomCountdownTimer=setTimeout(async()=>{
+   try{await update(activeRoomRef,{status:'playing',startedAt:Date.now()});}
+   catch(e){console.error(e);toast('Gagal menyinkronkan mulai game.');}
+  },5100);
+ }catch(error){console.error(error);toast('Tidak bisa mulai: '+error.message);}
 };
 
 function toast(message){
