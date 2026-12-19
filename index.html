@@ -4,284 +4,724 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>LIGHT WARS AR</title>
-
+<title>XR WARS AR 3.0 FIREBASE</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;overflow:hidden;
- background:#050914;color:white;
- font-family:Arial,sans-serif;
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
+button{color:white;cursor:pointer;font-weight:bold}
+.page{position:absolute;inset:0;display:none;overflow:auto}
+.page.active{display:flex}
+#intro{align-items:center;justify-content:center;flex-direction:column;text-align:center;background:radial-gradient(#14528a,#06152f 70%)}
+.logo{font-size:clamp(45px,9vw,85px);font-weight:1000;font-style:italic;letter-spacing:4px;text-shadow:0 0 25px #28cfff}
+.sub{letter-spacing:4px;color:#8edcff}
+.main{padding:14px 25px;background:linear-gradient(120deg,#147ac1,#092d59);border:1px solid #72d4ff}
+#lobby{
+ flex-direction:column;
+ background:linear-gradient(115deg,#061735eF,#07519bce),repeating-linear-gradient(125deg,transparent 0 150px,#ffffff08 151px 220px);
 }
-#hud{
- position:fixed;top:12px;left:12px;right:12px;
- z-index:5;pointer-events:none;
- display:flex;justify-content:space-between;
- gap:10px;
-}
-.panel{
- background:#08172ddd;
- border:1px solid #00cfff;
- border-radius:12px;padding:10px;
- box-shadow:0 0 15px #00bfff55;
-}
-#controls{
- position:fixed;bottom:22px;left:0;right:0;
- z-index:10;display:flex;justify-content:center;
- gap:12px;padding:10px;
-}
-button{
- border:1px solid #00eaff;
- background:#062c46;
- color:white;border-radius:14px;
- padding:15px 20px;font-weight:bold;
- font-size:14px;
- box-shadow:0 0 15px #00dfff66;
-}
-button:active{background:#0879a0}
-#message{
- position:fixed;top:85px;left:0;right:0;
- text-align:center;z-index:5;
- color:#8ffaff;font-size:13px;
- pointer-events:none;
-}
-#crosshair{
- position:fixed;top:50%;left:50%;
- transform:translate(-50%,-50%);
- z-index:4;color:#00faff;font-size:28px;
- pointer-events:none;
+.lobby-nav{height:78px;min-height:78px;border-bottom:2px solid #497eb0;display:flex;align-items:center;justify-content:space-between;padding:0 5%;gap:12px;background:#06152b99}
+.lobby-mark{font-size:30px;color:#f7a34a}
+.lobby-tabs{display:flex;gap:clamp(12px,3vw,38px)}
+.lobby-tabs button{background:none;border:0;color:#c9d9ef;font-size:clamp(10px,1.5vw,19px);letter-spacing:1px;padding:15px 0}
+.lobby-tabs button.selected{color:white;border-bottom:4px solid #28ce8c}
+.lobby-actions{display:flex;gap:10px;align-items:center}
+.lobby-actions button{background:#102d50;border:1px solid #315d89;padding:10px;border-radius:8px;font-size:17px}
+.lobby-actions .coins{font-size:14px}
+.lobby-stage{position:relative;flex:1;min-height:0}
+.lobby-name{position:absolute;left:6%;top:5%;font-size:clamp(32px,5vw,60px);font-weight:1000;font-style:italic}
+.lobby-weapon{position:absolute;left:43%;top:48%;transform:translate(-50%,-50%) rotate(-8deg);width:clamp(230px,38vw,520px);height:clamp(90px,17vw,210px);filter:drop-shadow(0 18px 15px #0019)}
+.weapon-body{position:absolute;left:8%;top:20%;width:84%;height:42%;background:linear-gradient(160deg,#71818d,#202a34 25%,#080e17 75%,#53616b);border:4px solid #647888;clip-path:polygon(8% 0,95% 0,100% 22%,96% 85%,75% 100%,10% 85%,0 50%)}
+.weapon-top{position:absolute;left:39%;top:13%;width:17%;height:18%;background:#d99a55}
+.weapon-grip{position:absolute;left:18%;top:52%;width:25%;height:49%;background:linear-gradient(90deg,#080d14,#37424d,#101820);clip-path:polygon(0 0,100% 0,85% 100%,10% 88%)}
+.weapon-barrel{position:absolute;right:0;top:31%;width:14%;height:23%;background:linear-gradient(#65717a,#121820,#39434b)}
+.weapon-trigger{position:absolute;left:46%;top:53%;width:17%;height:22%;border:7px solid #8494a1;border-top:0;border-radius:0 0 25px 25px}
+.lobby-pass{position:absolute;right:5%;top:20%;width:190px;text-align:center}
+.pass-emblem{font-size:clamp(65px,10vw,115px)}
+.pass-title{font-size:clamp(19px,2vw,28px);font-weight:1000;font-style:italic}
+.pass-tier{color:#27d68a;font-weight:bold;letter-spacing:3px;margin-top:12px}
+.lobby-bottom{position:absolute;bottom:3%;left:6%;right:1%;display:flex;align-items:end;justify-content:space-between;gap:15px}
+.lobby-skin small{letter-spacing:3px;color:#a9c9e9}
+.lobby-skin h2{font-size:clamp(23px,3vw,38px);font-style:italic;margin:8px 0}
+.lobby-play{width:30%;min-width:150px;height:85px;border:0;background:#159653;color:#041d25;font-size:clamp(22px,3vw,35px);font-style:italic;letter-spacing:4px;clip-path:polygon(8% 0,100% 0,100% 80%,92% 100%,0 100%,0 20%)}
+#playerModal{display:none;position:absolute;z-index:20;inset:0;background:#000b;align-items:center;justify-content:center}
+#playerModal.open{display:flex}
+.modal-box{background:#102d50;border:1px solid #59cfff;padding:25px;text-align:center;width:min(330px,90%)}
+.modal-box input{width:100%;padding:12px;margin:12px 0;background:#06152b;color:white;border:1px solid #5baee5}
+
+#modePage{background:linear-gradient(115deg,#061735ee,#07519bcc),repeating-linear-gradient(125deg,transparent 0 150px,#ffffff08 151px 220px);align-items:stretch}
+.mode-screen{width:100%;max-width:1450px;height:100%;position:relative;padding:20px 5%;margin:auto}
+.mode-screen h1{font-size:clamp(28px,4vw,48px);font-style:italic;margin:15px 0 35px 65px}
+.mode-back{position:absolute;top:20px;left:5%;width:65px;height:65px;background:#173653;border:2px solid #477ba5;font-size:32px}
+.mode-grid{display:grid;grid-template-columns:1fr 1.8fr 1fr;gap:20px;height:65%;min-height:280px;transition:.2s}
+.mode-grid .mode{border:2px solid #78bce8;overflow:hidden;display:flex;justify-content:space-between;flex-direction:column;align-items:center;padding:25px 10px}
+.mode-grid .mode h2{font-size:clamp(18px,2.5vw,32px);font-style:italic}
+.mode-grid .emoji{font-size:clamp(55px,9vw,110px)}
+.solo-card{background:linear-gradient(#ff9c27,#b92c20 70%,#442334)}
+.ffa-card{background:linear-gradient(#ff6c76 0 42%,#82414c 42%,#42263c)}
+.teams-card{background:linear-gradient(#303052,#27294d 65%,#493d69)}
+.room-panel,.room-waiting{display:none;position:absolute;left:27%;right:27%;top:24%;bottom:5%;z-index:5;border:2px solid #7fcaff;text-align:center;padding:15px}
+.room-panel.show,.room-waiting.show{display:flex;flex-direction:column;justify-content:space-around}
+.room-panel.ffa{background:linear-gradient(#ff6b78 0 42%,#74404b 42%,#43263d)}
+.room-panel.teams{background:linear-gradient(#303052,#27294d 65%,#493d69)}
+.room-art{font-size:clamp(65px,11vw,140px)}
+.room-panel h2{font-size:clamp(20px,3vw,36px);font-style:italic}
+.create-room,.join-room{width:90%;margin:5px auto;min-height:65px;border:0;font-size:clamp(16px,2vw,25px);font-style:italic;letter-spacing:2px}
+.create-room{background:#159653;color:#061d25}
+.join-room{background:#203c60;color:white;border:1px solid #51799d}
+.room-code{font-size:clamp(30px,6vw,55px);font-weight:1000;letter-spacing:10px;color:#64eaff;padding:15px;background:#071b35}
+
+#game{background:transparent;overflow:hidden;pointer-events:none}
+#game.active{display:block}
+#gameCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.hud{position:absolute;inset:0;z-index:3;pointer-events:none}
+.hud button{pointer-events:auto}
+.pause{position:absolute;top:15px;left:5%;width:46px;height:46px;border:2px solid white;border-radius:50%;background:#0008;font-size:20px}
+.scorebar{position:absolute;top:25%;left:5%;font-weight:bold}
+.scoreline{height:130px;width:8px;background:white;border-radius:10px;margin-top:8px;overflow:hidden;position:relative}
+#healthFill{position:absolute;bottom:0;left:0;width:100%;height:100%;background:#55edff}
+.ammo{position:absolute;top:25%;right:5%;font-weight:bold;text-align:center}
+.ammo-stack{display:flex;flex-direction:column-reverse;gap:3px;margin-top:8px}
+.ammo-stack i{display:block;width:12px;height:9px;background:#eee}
+.ammo-stack i.empty{background:#642525}
+.crosshair{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 0 7px #00d9ff}
+.controls{position:absolute;bottom:9%;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 5%;gap:8px}
+.round{width:85px;height:85px;border:3px solid white;border-radius:50%;background:#0009;font-weight:900;font-style:italic;font-size:12px}
+.round.active{background:#168fca}
+.fire{width:90px;height:90px;border:3px solid white;border-radius:50%;background:#9b2b20c9;font-weight:900;font-style:italic}
+.spawn{border:2px solid #7be7ff;background:#07568b;padding:14px 13px;border-radius:8px;font-size:12px}
+.spawn:disabled{opacity:.5}
+.medkit{border:2px solid #9cffb0;background:#12613e;padding:14px 10px;border-radius:8px;font-size:12px}.medkit:disabled{opacity:.45}
+#medkitText{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:8;background:#073d2eee;border:2px solid #72ff9a;border-radius:10px;padding:14px 20px;font-weight:bold;text-align:center;display:none;white-space:nowrap}
+#respawnOverlay{position:absolute;inset:0;z-index:9;background:#020817d9;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-weight:bold}#respawnOverlay strong{font-size:clamp(42px,9vw,80px);color:#65eaff}
+.bottom{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);font-size:11px;color:#d6e8f5;white-space:nowrap;text-align:center}
+#toast{position:absolute;z-index:30;bottom:23%;left:50%;transform:translateX(-50%);background:#062747ee;border:1px solid #40d7ff;padding:12px 18px;max-width:90%;text-align:center;display:none}
+#landscape{display:none;position:fixed;z-index:99;inset:0;background:#06152c;align-items:center;justify-content:center;text-align:center;padding:30px}
+@media(orientation:portrait){#landscape{display:flex}}
+@media(max-width:650px){
+ .lobby-nav{height:62px;min-height:62px;padding:0 3%}
+ .lobby-mark{display:none}.lobby-tabs{gap:12px}.lobby-tabs button{font-size:10px}
+ .lobby-actions{gap:5px}.lobby-actions button{padding:7px;font-size:14px}
+ .lobby-name{top:8%;left:5%}.lobby-weapon{left:43%;top:48%;width:55vw;height:22vw}
+ .lobby-pass{right:2%;top:23%;width:105px}.pass-emblem{font-size:65px}.pass-title{font-size:15px}.pass-tier{font-size:11px}
+ .lobby-bottom{left:4%;right:3%;bottom:4%}.lobby-play{height:65px;min-width:120px;width:36%}
+ .lobby-skin h2{font-size:22px}
+ .mode-screen{padding:15px 3%}.mode-screen h1{margin:15px 0 25px 55px}
+ .mode-back{left:3%;width:45px;height:45px}
+ .mode-grid{gap:8px;min-height:220px}.mode-grid .mode{padding:10px 3px}.mode-grid .mode h2{font-size:13px}
+ .room-panel,.room-waiting{left:12%;right:12%;top:23%;bottom:5%}
+ .create-room,.join-room{min-height:52px}
+ .controls{padding:0 2%;gap:4px}.round{width:64px;height:64px}.fire{width:72px;height:72px}.medkit{padding:9px 6px;font-size:10px}.spawn{padding:9px 6px;font-size:10px}
+ .spawn{padding:11px 8px;font-size:10px}
 }
 </style>
 </head>
-
 <body>
 
-<div id="hud">
- <div class="panel">
-  <b>LIGHT WARS AR</b><br>
-  <small>PLAYER HP: <span id="hp">100</span></small>
+<div id="landscape">↻<br><br>Putar HP ke posisi horizontal untuk bermain.</div>
+
+<section id="intro" class="page active">
+ <div class="logo">XR WARS</div>
+ <p class="sub">AUGMENTED REALITY COMBAT</p>
+ <p>ONE WORLD. ONE BATTLE.</p>
+ <button class="main" onclick="showPage('lobby')">TAP TO ENTER</button>
+</section>
+
+<section id="lobby" class="page">
+ <div class="lobby-nav">
+  <div class="lobby-mark">⬆</div>
+  <div class="lobby-tabs">
+   <button class="selected" onclick="lobbyTab('HOME')">HOME</button>
+   <button onclick="lobbyTab('ARMORY')">ARMORY</button>
+   <button onclick="lobbyTab('STANDINGS')">STANDINGS</button>
+   <button onclick="lobbyTab('STORE')">STORE</button>
+  </div>
+  <div class="lobby-actions">
+   <button onclick="toast('GIFT BELUM TERSEDIA')">🎁</button>
+   <button class="coins">🔵 21 +</button>
+   <button onclick="toast('SETTINGS XR WARS')">⚙</button>
+  </div>
  </div>
- <div class="panel">
-  SCORE: <span id="score">0</span><br>
-  <small>LEVEL 01</small>
+ <div class="lobby-stage">
+  <div class="lobby-name" id="playerLabel">VIPER</div>
+  <div class="lobby-weapon">
+   <div class="weapon-body"></div><div class="weapon-top"></div>
+   <div class="weapon-grip"></div><div class="weapon-barrel"></div><div class="weapon-trigger"></div>
+  </div>
+  <div class="lobby-pass">
+   <div class="pass-emblem">🐺</div>
+   <div class="pass-title">SHAKA PASS</div>
+   <div class="pass-tier">TIER 1</div>
+  </div>
+  <div class="lobby-bottom">
+   <div class="lobby-skin">
+    <small>🎨 &nbsp; UNCOMMON</small>
+    <h2>FACTORY</h2>
+    <button class="main" onclick="editName()">EDIT NAME</button>
+   </div>
+   <button class="lobby-play" onclick="showPage('modePage')">PLAY</button>
+  </div>
+ </div>
+</section>
+
+<section id="modePage" class="page">
+ <div class="mode-screen">
+  <button class="mode-back" onclick="showPage('lobby')">❮</button>
+  <h1>CHOOSE MODE</h1>
+  <div class="mode-grid" id="modeGrid">
+   <button class="mode solo-card" onclick="startAR('SOLO')"><span class="emoji">🚁</span><h2>SOLO</h2></button>
+   <button class="mode ffa-card" onclick="selectRoomMode('FREE FOR ALL')"><span class="emoji">⚔️</span><h2>FREE FOR ALL</h2></button>
+   <button class="mode teams-card" onclick="selectRoomMode('TEAMS')"><span class="emoji">🐺⚡</span><h2>TEAMS</h2></button>
+  </div>
+  <div id="roomPanel" class="room-panel">
+   <div class="room-art" id="roomArt">⚔️</div>
+   <h2 id="roomTitle">FREE FOR ALL</h2>
+   <button class="create-room" onclick="createRoom()">CREATE ROOM</button>
+   <button class="join-room" onclick="joinRoom()">JOIN ROOM</button>
+   <button class="join-room" onclick="backModes()">BACK</button>
+  </div>
+  <div id="roomWaiting" class="room-waiting">
+   <h2 id="waitingTitle">ROOM CREATED</h2>
+   <p>ROOM CODE</p>
+   <div id="roomCode" class="room-code">----</div>
+   <p id="waitingInfo">Menunggu pemain...</p>
+   <button class="create-room" onclick="startRoomGame()">START GAME</button>
+   <button class="join-room" onclick="backToRoomPanel()">BACK</button>
+  </div>
+ </div>
+</section>
+
+<section id="game" class="page">
+ <div class="hud">
+  <button class="pause" onclick="pauseGame()">Ⅱ</button>
+  <div class="scorebar"><span id="healthText">1000</span><div class="scoreline"><div id="healthFill"></div></div></div>
+  <div class="ammo"><span id="ammoCount">17</span>/17<div class="ammo-stack" id="ammoStack"></div><div id="reloadText" style="display:none;color:#55eaff;margin-top:8px">RELOADING...</div></div>
+  <div class="crosshair" id="crosshair">＋</div>
+  <div class="controls">
+   <button class="round" id="aimButton" onclick="toggleAim()">AIM</button>
+   <button class="spawn" id="spawnButton" onclick="startPhase()">SPAWN<br>PHASE</button>
+   <button class="fire" id="fireButton" onclick="fireLaser()">FIRE</button>
+  </div>
+  <div id="medkitText">🩹 MEDKIT: 7</div><div id="respawnOverlay"><div>PLAYER ELIMINATED</div><strong id="respawnCount">3</strong><div>RESPAWNING...</div></div>
+  <div class="bottom"><b id="modeLabel">SOLO</b> • PHASE <b id="phaseLabel">0/5</b> • DRONES <b id="droneLabel">0</b> • KILLS <b id="killLabel">0</b> • TIME <b id="timer">90</b></div>
+ </div>
+</section>
+
+<div id="playerModal">
+ <div class="modal-box">
+  <h2>PLAYER NAME</h2>
+  <input id="nameInput" maxlength="18" placeholder="Nama pemain">
+  <button class="main" onclick="saveName()">SAVE</button>
+  <button class="main" onclick="closeName()" style="margin-top:8px">CANCEL</button>
  </div>
 </div>
-
-<div id="message">Tekan START AR untuk memulai</div>
-<div id="crosshair">+</div>
-
-<div id="controls">
- <button id="place">PASANG MUSUH</button>
- <button id="shoot">TEMBAK ⚡</button>
-</div>
-
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
- }
-}
-</script>
+<div id="toast"></div>
 
 <script type="module">
-import * as THREE from 'three';
-import {ARButton} from 'three/addons/webxr/ARButton.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getDatabase, ref, get, set, update, onValue, onDisconnect, off } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
-const message=document.getElementById('message');
-const scoreText=document.getElementById('score');
-
-let score=0;
-let enemy=null;
-let hitSource=null;
-let refSpace=null;
-let placed=false;
-
-const scene=new THREE.Scene();
-
-const camera=new THREE.PerspectiveCamera();
-const renderer=new THREE.WebGLRenderer({
- antialias:true,
- alpha:true
-});
-
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.xr.enabled=true;
-renderer.xr.setReferenceSpaceType('local');
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x334466,2));
-
-const light=new THREE.DirectionalLight(0xffffff,2);
-light.position.set(1,3,2);
-scene.add(light);
-
-// Reticle
-const ring=new THREE.Mesh(
- new THREE.RingGeometry(0.07,0.09,32),
- new THREE.MeshBasicMaterial({
-  color:0x00ffff,
-  side:THREE.DoubleSide
- })
-);
-ring.rotation.x=-Math.PI/2;
-ring.matrixAutoUpdate=false;
-ring.visible=false;
-scene.add(ring);
-
-// Enemy
-function createEnemy(){
- const group=new THREE.Group();
-
- const body=new THREE.Mesh(
-  new THREE.IcosahedronGeometry(0.13,1),
-  new THREE.MeshStandardMaterial({
-   color:0x00aaff,
-   emissive:0x0055ff,
-   emissiveIntensity:2,
-   metalness:0.5,
-   roughness:0.25
-  })
- );
-
- const eye=new THREE.Mesh(
-  new THREE.SphereGeometry(0.045,16,16),
-  new THREE.MeshBasicMaterial({color:0xff2222})
- );
- eye.position.set(0,0.04,0.115);
-
- group.add(body,eye);
-
- const glow=new THREE.PointLight(0x00aaff,2,1);
- group.add(glow);
-
- return group;
-}
-
-// AR button
-document.body.appendChild(
- ARButton.createButton(renderer,{
-  requiredFeatures:['hit-test'],
-  optionalFeatures:['dom-overlay'],
-  domOverlay:{root:document.body}
- })
-);
-
-renderer.xr.addEventListener('sessionstart',async()=>{
- message.textContent='AR AKTIF! Cari permukaan datar.';
- placed=false;
-
- const session=renderer.xr.getSession();
-
- refSpace=await session.requestReferenceSpace('viewer');
- hitSource=await session.requestHitTestSource({
-  space:refSpace
- });
-});
-
-renderer.xr.addEventListener('sessionend',()=>{
- hitSource=null;
- ring.visible=false;
- message.textContent='AR berhenti.';
-});
-
-// Place enemy
-document.getElementById('place').onclick=()=>{
- if(!renderer.xr.isPresenting){
-  message.textContent='Aktifkan START AR dahulu.';
-  return;
- }
-
- if(!ring.visible){
-  message.textContent='Arahkan kamera ke permukaan datar.';
-  return;
- }
-
- if(enemy)scene.remove(enemy);
-
- enemy=createEnemy();
- enemy.position.setFromMatrixPosition(ring.matrix);
- enemy.quaternion.setFromRotationMatrix(ring.matrix);
- scene.add(enemy);
-
- placed=true;
- message.textContent='MUSUH MUNCUL! Bidik dan tembak!';
+const firebaseConfig = {
+  apiKey: "AIzaSyB8IqLs2M2AOW1aDF98oIzIiSRmfneNiCQ",
+  authDomain: "xr-wars-ar.firebaseapp.com",
+  databaseURL: "https://xr-wars-ar-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "xr-wars-ar",
+  storageBucket: "xr-wars-ar.firebasestorage.app",
+  messagingSenderId: "114628469903",
+  appId: "1:114628469903:web:c6cf5c74e47bae20e2fcfa",
+  measurementId: "G-HFFN4GG1FY"
 };
 
-// Shoot
-document.getElementById('shoot').onclick=()=>{
- if(!renderer.xr.isPresenting||!enemy||!placed){
-  message.textContent='Pasang musuh terlebih dahulu!';
-  return;
- }
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const db = getDatabase(firebaseApp);
+let firebaseUser = null;
+let activeRoomCode = '';
+let activeRoomRef = null;
+let activePlayersRef = null;
 
- // Laser virtual menuju target
- const start=new THREE.Vector3();
- camera.getWorldPosition(start);
+try {
+  const credential = await signInAnonymously(auth);
+  firebaseUser = credential.user;
+  console.log('Firebase anonymous login OK:', firebaseUser.uid);
+} catch (error) {
+  console.error('Firebase login failed:', error);
+  setTimeout(() => toast('Firebase gagal terhubung: ' + error.message), 800);
+}
 
- const end=enemy.position.clone();
+const $=id=>document.getElementById(id);
+let playerName=localStorage.getItem('xr_player_name')||'VIPER';
+$('playerLabel').textContent=playerName;
 
- const geometry=new THREE.BufferGeometry()
-  .setFromPoints([start,end]);
+window.showPage=id=>{
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ $(id).classList.add('active');
+};
+window.lobbyTab=tab=>{
+ document.querySelectorAll('.lobby-tabs button').forEach(b=>b.classList.toggle('selected',b.textContent.trim()===tab));
+ if(tab!=='HOME')toast(tab+' • COMING SOON');
+};
+window.editName=()=>{$('nameInput').value=playerName;$('playerModal').classList.add('open')};
+window.closeName=()=>$('playerModal').classList.remove('open');
+window.saveName=()=>{
+ const value=$('nameInput').value.trim().slice(0,18);
+ if(!value){toast('Nama tidak boleh kosong');return}
+ playerName=value;localStorage.setItem('xr_player_name',value);
+ $('playerLabel').textContent=value;closeName();toast('Nama pemain berhasil diubah');
+};
 
- const laser=new THREE.Line(
-  geometry,
-  new THREE.LineBasicMaterial({
-   color:0x00ffff
-  })
- );
+let selectedRoomMode='';
+window.selectRoomMode=mode=>{
+ selectedRoomMode=mode;
+ $('roomWaiting').classList.remove('show');
+ $('modeGrid').style.opacity='.25';
+ $('modeGrid').style.pointerEvents='none';
+ $('roomTitle').textContent=mode;
+ $('roomArt').textContent=mode==='TEAMS'?'🐺⚡':'⚔️';
+ $('roomPanel').className='room-panel show '+(mode==='TEAMS'?'teams':'ffa');
+};
+window.backModes=()=>{
+ $('roomPanel').classList.remove('show');
+ $('roomWaiting').classList.remove('show');
+ $('modeGrid').style.opacity='1';
+ $('modeGrid').style.pointerEvents='auto';
+ if(activePlayersRef){off(activePlayersRef);activePlayersRef=null;}
+ activeRoomCode='';activeRoomRef=null;
+};
 
- scene.add(laser);
+function watchRoomPlayers(code){
+ if(activePlayersRef)off(activePlayersRef);
+ activePlayersRef=ref(db,`rooms/${code}/players`);
+ onValue(activePlayersRef,snapshot=>{
+  const players=snapshot.val()||{};
+  const names=Object.values(players).map(p=>p.name||'PLAYER');
+  $('waitingInfo').textContent=`${names.length} PLAYER ONLINE: ${names.join(' • ')||'Menunggu pemain...'}`;
+ });
+}
 
- setTimeout(()=>{
-  scene.remove(laser);
-  geometry.dispose();
- },180);
+async function registerInRoom(code, roomData){
+ if(!firebaseUser)throw new Error('Login Firebase belum berhasil. Muat ulang halaman.');
+ const playerRef=ref(db,`rooms/${code}/players/${firebaseUser.uid}`);
+ const existing=roomData.players||{};
+ const team=roomData.mode==='TEAMS'?(Object.keys(existing).length%2===0?'BLUE':'RED') : '';
+ await set(playerRef,{uid:firebaseUser.uid,name:playerName,team,joinedAt:Date.now(),online:true});
+ onDisconnect(playerRef).remove();
+ activeRoomCode=code;
+ activeRoomRef=ref(db,`rooms/${code}`);
+ watchRoomPlayers(code);
+ $('roomCode').textContent=code;
+ $('waitingTitle').textContent=roomData.mode+' ROOM';
+ $('roomPanel').classList.remove('show');
+ $('roomWaiting').classList.add('show');
+}
 
- // Hit target dalam permainan
- scene.remove(enemy);
- enemy=null;
- placed=false;
-
- score+=10;
- scoreText.textContent=score;
-
- message.textContent='TARGET BERHASIL DIKALAHKAN! +10';
-
-});
-
-// AR rendering
-renderer.setAnimationLoop((time,frame)=>{
- if(frame&&hitSource){
-  const results=frame.getHitTestResults(hitSource);
-
-  if(results.length){
-   const pose=results[0].getPose(
-    renderer.xr.getReferenceSpace()
-   );
-
-   ring.visible=true;
-   ring.matrix.fromArray(pose.transform.matrix);
-  }else{
-   ring.visible=false;
+window.createRoom=async()=>{
+ try{
+  if(!firebaseUser)throw new Error('Firebase belum siap. Coba muat ulang halaman.');
+  let code='',roomRef=null;
+  for(let i=0;i<5;i++){
+   code=Math.random().toString(36).substring(2,8).toUpperCase();
+   roomRef=ref(db,`rooms/${code}`);
+   const check=await get(roomRef);
+   if(!check.exists())break;
+   code='';
   }
- }
+  if(!code)throw new Error('Tidak bisa membuat kode room. Coba lagi.');
+  const roomData={code,mode:selectedRoomMode,host:firebaseUser.uid,status:'waiting',createdAt:Date.now(),players:{}};
+  await set(roomRef,roomData);
+  await registerInRoom(code,roomData);
+  toast('ROOM BERHASIL DIBUAT');
+ }catch(error){console.error(error);toast('Gagal membuat room: '+error.message);}
+};
 
- if(enemy){
-  enemy.rotation.y+=0.015;
-  enemy.position.y+=Math.sin(time*0.002)*0.0005;
- }
+window.joinRoom=async()=>{
+ const code=prompt('MASUKKAN ROOM CODE:');
+ if(!code||!code.trim())return;
+ const cleanCode=code.trim().toUpperCase();
+ try{
+  if(!firebaseUser)throw new Error('Firebase belum siap. Coba muat ulang halaman.');
+  const roomRef=ref(db,`rooms/${cleanCode}`);
+  const snap=await get(roomRef);
+  if(!snap.exists())throw new Error('Room tidak ditemukan.');
+  const roomData=snap.val();
+  if(roomData.status!=='waiting')throw new Error('Room sudah dimulai.');
+  if(roomData.mode!==selectedRoomMode)throw new Error('Mode room tidak sesuai.');
+  await registerInRoom(cleanCode,roomData);
+  toast('BERHASIL MASUK ROOM');
+ }catch(error){console.error(error);toast('Gagal join: '+error.message);}
+};
 
- renderer.render(scene,camera);
-});
+window.backToRoomPanel=()=>{
+ $('roomWaiting').classList.remove('show');
+ $('roomPanel').classList.add('show');
+};
 
-window.addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
+window.startRoomGame=async()=>{
+ try{
+  if(!activeRoomRef||!activeRoomCode)throw new Error('Buat atau join room terlebih dahulu.');
+  await update(activeRoomRef,{status:'starting',startedAt:Date.now()});
+  toast('ROOM DIMULAI. Sinkronisasi gameplay menyusul.');
+ }catch(error){console.error(error);toast('Gagal memulai room: '+error.message);}
+};
+
+function toast(message){
+ const el=$('toast');el.textContent=message;el.style.display='block';
+ clearTimeout(el.timer);el.timer=setTimeout(()=>el.style.display='none',2500);
+}
+
+let audioContext=null;
+function initAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ if(!audioContext)audioContext=new AC();
+ if(audioContext.state==='suspended')audioContext.resume();
+}
+function sound(a,b,d,type='sawtooth',volume=.2){
+ if(!audioContext)return;
+ const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(a,now);
+ osc.frequency.exponentialRampToValueAtTime(Math.max(1,b),now+d);
+ gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+d);
+ osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+d+.01);
+}
+
+let renderer,scene,camera,reticle,hitTestSource,xrSession=null,arStarting=false;
+let drones=[],projectiles=[],effects=[],enemyProjectiles=[];
+let score=0,timeLeft=90,ammo=17,phase=0,playerHealth=1000;
+let paused=false,gameRunning=false,aiming=false,phaseActive=false;
+let spawnQueue=0,isReloading=false;
+let timerInterval=null,spawnTimer=null,reloadTimer=null,lastShot=0;
+let respawnTimer=null,medkitTimer=null,medkitBusy=false,respawning=false,invulnerableUntil=0;
+
+function setupScene(){
+ if(renderer)return;
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,50);
+ renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  renderer.setSize(innerWidth,innerHeight);
+ renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
+ renderer.domElement.id='gameCanvas';document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x334466,2));
+ const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);
+ reticle=new THREE.Mesh(new THREE.RingGeometry(.07,.095,32),new THREE.MeshBasicMaterial({color:0x55ffcc}));
+ reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+ createBlaster();renderer.setAnimationLoop(render);
+}
+function createBlaster(){
+ const weapon=new THREE.Group();
+ const dark=new THREE.MeshStandardMaterial({color:0x202d40,metalness:.8,roughness:.25});
+ const metal=new THREE.MeshStandardMaterial({color:0x71869a,metalness:.9,roughness:.2});
+ const glow=new THREE.MeshBasicMaterial({color:0x00dfff});
+ weapon.add(new THREE.Mesh(new THREE.BoxGeometry(.15,.19,.48),dark));
+ const top=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.3),metal);top.position.set(0,.1,-.04);weapon.add(top);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.22,16),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.015,-.32);weapon.add(barrel);
+ const core=new THREE.Mesh(new THREE.BoxGeometry(.075,.045,.2),glow);core.position.set(0,.015,-.12);weapon.add(core);
+ const grip=new THREE.Mesh(new THREE.BoxGeometry(.11,.22,.13),dark);grip.position.set(0,-.17,.08);weapon.add(grip);
+ weapon.position.set(.36,-.31,-.68);camera.add(weapon);scene.add(camera);
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.09,12,12),glow);
+ flash.position.set(0,.015,-.46);flash.visible=false;weapon.add(flash);camera.userData.flash=flash;
+}
+function mat(color,metal=.5){return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:.35})}
+
+function createDrone(type,boss=false){
+ const g=new THREE.Group(),colors=[[0x28aaff,0x152e50],[0xff8c27,0x4a2516],[0x9c65ff,0x25174c],[0xff3d5e,0x501525],[0xffcc38,0x49320b]];
+ const main=mat(colors[type-1][0],.75),dark=mat(colors[type-1][1],.8);
+ const glow=new THREE.MeshBasicMaterial({color:type===5?0xffe45e:0x53f5ff});
+ g.add(new THREE.Mesh(boss?new THREE.IcosahedronGeometry(.38,1):new THREE.OctahedronGeometry(.2,0),main));
+ if(type===1){
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,arm=new THREE.Mesh(new THREE.BoxGeometry(.48,.07,.09),dark);arm.rotation.y=a;g.add(arm);
+   const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.035,16),glow);rotor.position.set(Math.cos(a)*.37,.08,Math.sin(a)*.37);g.add(rotor)}
+ }else if(type===2){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.065,8,24),main);ring.rotation.x=Math.PI/2;g.add(ring);
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,pod=new THREE.Mesh(new THREE.SphereGeometry(.1,12,12),glow);pod.position.set(Math.cos(a)*.4,0,Math.sin(a)*.4);g.add(pod)}
+ }else if(type===3){
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,spike=new THREE.Mesh(new THREE.ConeGeometry(.1,.48,5),dark);spike.position.set(Math.cos(a)*.32,0,Math.sin(a)*.32);spike.rotation.z=Math.PI/2;spike.rotation.y=-a;g.add(spike)}
+ }else if(type===4){
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.12,6),dark));
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,pod=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.16),glow);pod.position.set(Math.cos(a)*.43,0,Math.sin(a)*.43);g.add(pod)}
+ }else{
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),dark));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.24,16,16),glow));
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,arm=new THREE.Mesh(new THREE.BoxGeometry(.65,.13,.16),main);arm.position.set(Math.cos(a)*.48,Math.sin(a)*.48,0);arm.rotation.z=a;g.add(arm);
+   const pod=new THREE.Mesh(new THREE.SphereGeometry(.13,12,12),glow);pod.position.set(Math.cos(a)*.83,Math.sin(a)*.83,0);g.add(pod)}
+ }
+ g.userData={hp:boss?12:type>=4?3:type>=3?2:1,boss,type,baseY:0,phase:Math.random()*6,speed:boss?.35:.45+type*.08,lastShot:0};
+ if(boss)g.scale.setScalar(1.9);
+ return g;
+}
+function phaseConfig(p){
+ if(p===1)return{count:4+Math.floor(Math.random()*2)};
+ if(p===2)return{count:5+Math.floor(Math.random()*4)};
+ if(p===3)return{count:7+Math.floor(Math.random()*3)};
+ if(p===4)return{count:8+Math.floor(Math.random()*3)};
+ return{count:1,boss:true};
+}
+function spawnOneDrone(){
+ if(!gameRunning||!xrSession)return;
+ const drone=createDrone(phase,phase===5);
+ const cameraPos=new THREE.Vector3();camera.getWorldPosition(cameraPos);
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);
+ const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const side=(Math.random()-.5)*2.8,distance=phase===5?3.4:2.5+Math.random()*1.5;
+ drone.position.copy(cameraPos).addScaledVector(forward,distance).addScaledVector(right,side);
+ drone.position.y+=(Math.random()-.5)*1.5;drone.userData.baseY=drone.position.y;
+ drone.lookAt(cameraPos);scene.add(drone);drones.push(drone);sound(180,650,.28,'triangle',.15);updateHUD();
+}
+function clearArena(){
+ drones.forEach(d=>scene.remove(d));projectiles.forEach(p=>scene.remove(p.mesh));
+ effects.forEach(e=>scene.remove(e.mesh));enemyProjectiles.forEach(p=>scene.remove(p.mesh));
+ drones=[];projectiles=[];effects=[];enemyProjectiles=[];updateHUD();
+}
+window.startPhase=()=>{
+ if(!gameRunning||paused)return;
+ if(phaseActive){toast('Fase sedang berlangsung!');return}
+ if(phase>=5){toast('Semua fase selesai!');return}
+ phase++;phaseActive=true;spawnQueue=phaseConfig(phase).count;
+ $('phaseLabel').textContent=phase+'/5';$('spawnButton').disabled=true;$('spawnButton').textContent='SPAWNING...';
+ toast(phase===5?'BOSS DRONE DETECTED!':'FASE '+phase+' DIMULAI!');
+ clearInterval(spawnTimer);
+ spawnTimer=setInterval(()=>{
+  if(!gameRunning||paused)return;
+  if(spawnQueue<=0){clearInterval(spawnTimer);spawnTimer=null;checkPhaseComplete();return}
+  spawnOneDrone();spawnQueue--;
+  if(spawnQueue<=0){clearInterval(spawnTimer);spawnTimer=null;checkPhaseComplete()}
+ },phase===5?1000:1350);
+};
+function checkPhaseComplete(){
+ if(phaseActive&&spawnQueue===0&&drones.length===0){
+  phaseActive=false;$('spawnButton').disabled=false;
+  if(phase===5){$('spawnButton').textContent='FINISHED';toast('MISSION COMPLETE!')}
+  else{$('spawnButton').innerHTML='NEXT<br>PHASE';toast('FASE '+phase+' SELESAI!')}
+ }
+}
+function createProjectile(origin,direction){
+ const group=new THREE.Group();
+ group.add(new THREE.Mesh(new THREE.SphereGeometry(.035,12,12),new THREE.MeshBasicMaterial({color:0x72faff})));
+ const trail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.025,.28,8),new THREE.MeshBasicMaterial({color:0x00cfff,transparent:true,opacity:.8}));
+ trail.rotation.x=Math.PI/2;trail.position.z=.14;group.add(trail);group.position.copy(origin);
+ group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction.clone().normalize());
+ scene.add(group);projectiles.push({mesh:group,direction:direction.clone().normalize(),distance:0});
+}
+function impact(position,color=0x6ffaff){
+ const sphere=new THREE.Mesh(new THREE.SphereGeometry(.07,12,12),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));
+ sphere.position.copy(position);scene.add(sphere);effects.push({mesh:sphere,life:.3,maxLife:.3});
+}
+function updateHealth(){
+ $('healthText').textContent=playerHealth;$('healthFill').style.height=(playerHealth/1000*100)+'%';
+ $('healthFill').style.background=playerHealth<300?'#ff4545':'#55edff';
+}
+function cancelMedkit(){
+ clearInterval(medkitTimer);medkitTimer=null;medkitBusy=false;
+ $('medkitText').style.display='none';$('medkitButton').disabled=false;
+ $('fireButton').disabled=isReloading||respawning;
+}
+window.useMedkit=()=>{
+ if(!gameRunning||paused||respawning||medkitBusy)return;
+ if(playerHealth>=1000){toast('HP MASIH PENUH');return}
+ medkitBusy=true;$('medkitButton').disabled=true;$('fireButton').disabled=true;
+ $('medkitText').style.display='block';
+ let remaining=7;$('medkitText').textContent='🩹 MEDKIT: '+remaining;
+ toast('MEDKIT DIGUNAKAN • TUNGGU 7 DETIK');
+ medkitTimer=setInterval(()=>{
+  if(!gameRunning){cancelMedkit();return}
+  remaining--;
+  if(remaining>0){$('medkitText').textContent='🩹 MEDKIT: '+remaining;return}
+  clearInterval(medkitTimer);medkitTimer=null;medkitBusy=false;
+  playerHealth=Math.min(1000,playerHealth+500);updateHealth();
+  $('medkitText').style.display='none';$('medkitButton').disabled=false;
+  $('fireButton').disabled=isReloading||respawning;
+  sound(420,900,.35,'sine',.18);toast('MEDKIT SELESAI • +500 HP');
+ },1000);
+};
+function respawnPlayer(){
+ if(respawning||!gameRunning)return;
+ respawning=true;cancelMedkit();
+ clearTimeout(reloadTimer);isReloading=false;$('reloadText').style.display='none';
+ $('fireButton').disabled=true;$('medkitButton').disabled=true;
+ $('respawnOverlay').style.display='flex';
+ let remaining=3;$('respawnCount').textContent=remaining;
+ toast('KAMU TERELIMINASI • RESPAWN 3 DETIK');
+ clearInterval(respawnTimer);
+ respawnTimer=setInterval(()=>{
+  remaining--;$('respawnCount').textContent=remaining;
+  if(remaining<=0){
+   clearInterval(respawnTimer);respawnTimer=null;playerHealth=1000;updateHealth();
+   enemyProjectiles.forEach(p=>scene.remove(p.mesh));enemyProjectiles=[];
+   invulnerableUntil=performance.now()+2500;respawning=false;
+   $('respawnOverlay').style.display='none';$('fireButton').disabled=false;$('medkitButton').disabled=false;
+   sound(300,850,.3,'triangle',.18);toast('RESPAWN BERHASIL • HP PENUH');
+  }
+ },1000);
+}
+function updateHUD(){
+ $('ammoCount').textContent=ammo;$('droneLabel').textContent=drones.length;$('killLabel').textContent=score;
+ const stack=$('ammoStack');stack.innerHTML='';
+ for(let i=0;i<17;i++){const el=document.createElement('i');if(i>=ammo)el.className='empty';stack.appendChild(el)}
+}
+function reloadAmmo(){
+ if(isReloading||ammo===17||!gameRunning||paused)return;
+ isReloading=true;$('reloadText').style.display='block';$('fireButton').disabled=true;
+ $('fireButton').style.opacity='.45';toast('RELOADING...');
+ sound(180,350,.25,'square',.12);
+ clearTimeout(reloadTimer);
+ reloadTimer=setTimeout(()=>{
+  if(!gameRunning){isReloading=false;$('reloadText').style.display='none';return}
+  ammo=17;isReloading=false;$('reloadText').style.display='none';
+  $('fireButton').disabled=false;$('fireButton').style.opacity='1';
+  updateHUD();sound(400,850,.2,'triangle',.15);toast('RELOAD SELESAI • 17/17');
+ },1800);
+}
+function destroyDrone(drone,position){
+ impact(position);sound(320,55,.24,'sine',.23);drone.userData.hp--;
+ if(drone.userData.hp>0){toast('DRONE DAMAGED • HP '+drone.userData.hp);return}
+ const boss=drone.userData.boss;scene.remove(drone);drones=drones.filter(d=>d!==drone);
+ score+=boss?1000:100;updateHUD();toast(boss?'BOSS DRONE DESTROYED! +1000':'DRONE DESTROYED +100');checkPhaseComplete();
+}
+function enemyShoot(drone){
+ if(!gameRunning||paused)return;
+ const origin=drone.position.clone(),target=new THREE.Vector3();camera.getWorldPosition(target);
+ const direction=target.sub(origin).normalize();
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0xff493c}));
+ mesh.position.copy(origin);scene.add(mesh);
+ enemyProjectiles.push({mesh,direction,speed:drone.userData.boss?.075:.055,life:160});
+ sound(250,90,.2,'sawtooth',.07);
+}
+function updateEnemySystems(time){
+ if(!gameRunning||paused)return;
+ const cameraPos=new THREE.Vector3();camera.getWorldPosition(cameraPos);
+ drones.forEach(d=>{
+  const interval=d.userData.boss?1100:2200;
+  if(time-d.userData.lastShot>interval){d.userData.lastShot=time;enemyShoot(d)}
+ });
+ enemyProjectiles=enemyProjectiles.filter(p=>{
+  p.mesh.position.addScaledVector(p.direction,p.speed);p.life--;
+  if(p.mesh.position.distanceTo(cameraPos)<.35){
+   if(!respawning&&performance.now()>invulnerableUntil){
+    playerHealth=Math.max(0,playerHealth-(phase===5?100:50));updateHealth();
+    impact(p.mesh.position.clone(),0xff4433);sound(150,40,.25,'square',.18);
+    toast('TERKENA SERANGAN DRONE!');
+    if(playerHealth<=0)respawnPlayer();
+   }
+   scene.remove(p.mesh);return false;
+  }
+  if(p.life<=0){scene.remove(p.mesh);return false}return true;
+ });
+}
+function render(time,frame){
+ if(!renderer)return;
+ if(frame&&hitTestSource){
+  const results=frame.getHitTestResults(hitTestSource);
+  if(results.length){
+   const pose=results[0].getPose(renderer.xr.getReferenceSpace());
+   if(pose){reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix)}
+  }else reticle.visible=false;
+ }
+ if(gameRunning&&!paused){
+  const camPos=new THREE.Vector3();camera.getWorldPosition(camPos);
+  drones.forEach(d=>{
+   const u=d.userData;u.phase+=.018;d.position.y=u.baseY+Math.sin(time*.0015+u.phase)*.12;
+   d.rotation.y+=u.boss?.008:.015;
+   if(!u.boss){const toward=camPos.clone().sub(d.position);toward.y=0;if(toward.length()>.8){toward.normalize();d.position.addScaledVector(toward,u.speed*.0008)}}
+   else{d.rotation.x+=.003;d.rotation.z+=.004}
+  });
+  projectiles=projectiles.filter(p=>{
+   const step=.016*13;p.mesh.position.addScaledVector(p.direction,step);p.distance+=step;
+   if(p.distance>18){scene.remove(p.mesh);return false}return true;
+  });
+  effects=effects.filter(e=>{
+   e.life-=.016;const scale=1+(1-e.life/e.maxLife)*3;e.mesh.scale.setScalar(scale);
+   e.mesh.material.opacity=Math.max(0,e.life/e.maxLife);
+   if(e.life<=0){scene.remove(e.mesh);return false}return true;
+  });
+  updateEnemySystems(time);
+ }
+ renderer.render(scene,camera);
+}
+
+window.startAR=async mode=>{
+ if(arStarting||xrSession){toast('Sesi AR masih aktif atau sedang disiapkan.');return}
+ if(!navigator.xr){toast('WebXR tidak tersedia. Gunakan Chrome dan HTTPS.');return}
+ arStarting=true;
+ try{
+  initAudio();setupScene();
+  const session=await navigator.xr.requestSession('immersive-ar',{
+   requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],
+   domOverlay:{root:document.body}
+  });
+  xrSession=session;
+  session.addEventListener('end',()=>{
+   if(xrSession===session)xrSession=null;
+   hitTestSource=null;gameRunning=false;phaseActive=false;
+   clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
+   spawnTimer=null;timerInterval=null;isReloading=false;
+   if($('game').classList.contains('active'))showPage('lobby');
+  },{once:true});
+  await renderer.xr.setSession(session);
+  const viewer=await session.requestReferenceSpace('viewer');
+  hitTestSource=await session.requestHitTestSource({space:viewer});
+  clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
+  clearArena();score=0;ammo=17;timeLeft=90;phase=0;phaseActive=false;spawnQueue=0;
+  playerHealth=1000;paused=false;aiming=false;isReloading=false;
+  $('modeLabel').textContent=mode;$('phaseLabel').textContent='0/5';$('timer').textContent=timeLeft;
+  $('spawnButton').disabled=false;$('spawnButton').innerHTML='SPAWN<br>PHASE';
+  $('aimButton').classList.remove('active');$('reloadText').style.display='none';
+  $('fireButton').disabled=false;$('fireButton').style.opacity='1';
+  camera.fov=70;camera.updateProjectionMatrix();updateHealth();updateHUD();
+  showPage('game');gameRunning=true;
+  timerInterval=setInterval(()=>{
+   if(!gameRunning||paused)return;
+   timeLeft--;$('timer').textContent=timeLeft;if(timeLeft<=0)endGame();
+  },1000);
+  toast('AR AKTIF • Tekan SPAWN PHASE untuk memulai.');
+ }catch(e){
+  console.error(e);toast('AR gagal: '+e.message);
+  if(xrSession){const old=xrSession;xrSession=null;try{await old.end()}catch(_){}}
+  showPage('modePage');
+ }finally{arStarting=false}
+};
+
+window.toggleAim=()=>{
+ if(!xrSession||!gameRunning)return;
+ aiming=!aiming;$('aimButton').classList.toggle('active',aiming);
+ camera.fov=aiming?48:70;camera.updateProjectionMatrix();
+ $('crosshair').style.fontSize=aiming?'35px':'25px';
+};
+window.fireLaser=()=>{
+ if(!xrSession||!gameRunning||paused||isReloading||medkitBusy||respawning)return;
+ const now=performance.now();if(now-lastShot<280)return;lastShot=now;
+ if(ammo<=0){reloadAmmo();return}
+ ammo--;updateHUD();initAudio();sound(520,80,.17,'sawtooth',.24);sound(1200,200,.08,'square',.09);
+ const flash=camera.userData.flash;if(flash){flash.visible=true;setTimeout(()=>flash.visible=false,85)}
+ const origin=new THREE.Vector3();camera.getWorldPosition(origin);
+ const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+ createProjectile(origin.clone().addScaledVector(direction,.7),direction);
+ const ray=new THREE.Raycaster(origin,direction,0,20),targets=[];
+ drones.forEach(d=>d.traverse(obj=>{if(obj.isMesh)targets.push(obj)}));
+ const hits=ray.intersectObjects(targets,false);
+ if(hits.length){
+  let target=hits[0].object;
+  while(target.parent&&!drones.includes(target))target=target.parent;
+  if(drones.includes(target))destroyDrone(target,hits[0].point.clone());
+ }
+ if(ammo===0)setTimeout(()=>{if(gameRunning&&!paused)reloadAmmo()},300);
+};
+window.pauseGame=()=>{
+ if(!xrSession)return;paused=!paused;
+ if(paused){toast('GAME PAUSED');$('spawnButton').disabled=true}
+ else{toast('GAME RESUMED');$('spawnButton').disabled=phaseActive||phase>=5;if(ammo===0)reloadAmmo()}
+};
+window.endGame=async()=>{
+ if(!gameRunning)return;gameRunning=false;
+ clearInterval(timerInterval);clearInterval(spawnTimer);clearTimeout(reloadTimer);clearInterval(respawnTimer);clearInterval(medkitTimer);
+ timerInterval=null;spawnTimer=null;respawnTimer=null;medkitTimer=null;medkitBusy=false;respawning=false;isReloading=false;
+ const session=xrSession;xrSession=null;
+ if(session){try{await session.end()}catch(e){}}
+ clearArena();showPage('lobby');toast('MATCH FINISHED • KILLS: '+score);
+};
+window.addEventListener('resize',()=>{
+ if(renderer){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 });
 </script>
 </body>
