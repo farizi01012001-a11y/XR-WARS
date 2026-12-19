@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>XR WARS AR 3.6 CLASSIC MOBILE CONTROLS</title>
+<title>XR WARS AR 3.8 SHARED UNIFIED ARENA</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
@@ -336,6 +336,7 @@ let currentRoomIsHost = false;
 let activeRoomHostUid = '';
 let lastRoomPlayers = {};
 let remotePlayerObjects = new Map();
+let arenaRoot=null, arenaPlaced=false, lastPositionSyncAt=0;
 let localPlayerHpRef = null;
 let multiplayerActive = false;
 let matchCountdownInterval = null;
@@ -617,6 +618,30 @@ function sound(a,b,d,type='sawtooth',volume=.2){
  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+d+.01);
 }
 
+function createSharedArena(isXR=false){
+ if(arenaRoot){scene.remove(arenaRoot);}
+ arenaRoot=new THREE.Group();arenaRoot.name='UNIFIED_SHARED_ARENA';arenaPlaced=!isXR;
+ const floorMat=new THREE.MeshStandardMaterial({color:0x142b42,metalness:.2,roughness:.85,transparent:isXR,opacity:isXR?.34:1,side:THREE.DoubleSide});
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,18),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=0;arenaRoot.add(floor);
+ const grid=new THREE.GridHelper(18,36,0x39cfff,0x245071);grid.position.y=.018;arenaRoot.add(grid);
+ const wallMat=new THREE.MeshBasicMaterial({color:0x21bfe8,transparent:isXR,opacity:isXR?.42:1});
+ [[0,0,-9],[0,0,9],[-9,0,0],[9,0,0]].forEach((v,i)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(i<2?18:.08,1.2,i<2?.08:18),wallMat);wall.position.set(v[0],.6,v[2]);arenaRoot.add(wall);});
+ scene.add(arenaRoot);return arenaRoot;
+}
+function activeCamera(){return xrSession&&renderer?.xr?renderer.xr.getCamera(camera):camera;}
+function getLocalArenaPosition(){
+ if(!arenaRoot||!arenaPlaced||!camera)return null;
+ const view=activeCamera(),world=new THREE.Vector3();view.getWorldPosition(world);
+ const local=arenaRoot.worldToLocal(world.clone());
+ const dir=new THREE.Vector3();view.getWorldDirection(dir);
+ const ahead=arenaRoot.worldToLocal(world.clone().add(dir)).sub(local).normalize();
+ return {x:THREE.MathUtils.clamp(local.x,-8.5,8.5),y:0,z:THREE.MathUtils.clamp(local.z,-8.5,8.5),yaw:Math.atan2(-ahead.x,-ahead.z)};
+}
+function publishLocalArenaPosition(time){
+ if(!multiplayerActive||!activeRoomCode||!firebaseUser||!arenaPlaced||!gameRunning||time-lastPositionSyncAt<200)return;
+ lastPositionSyncAt=time;const pos=getLocalArenaPosition();if(!pos)return;
+ update(ref(db,`rooms/${activeRoomCode}/players/${firebaseUser.uid}`),{arenaPos:pos,positionUpdatedAt:Date.now()}).catch(()=>{});
+}
 function makePlayerLabel(name,hp){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,160);
@@ -636,7 +661,7 @@ function createRemotePlayer(uid,data){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,8,32),new THREE.MeshBasicMaterial({color:0x3be7ff}));ring.rotation.x=Math.PI/2;ring.position.y=-.12;group.add(ring);
  group.add(makePlayerLabel(data.name,data.hp??1000));
  group.userData.body=body;group.userData.ring=ring;group.userData.label=group.children[group.children.length-1];
- scene.add(group);return group;
+ (arenaRoot||scene).add(group);return group;
 }
 function refreshRemoteLabel(group,data){
  const old=group.userData.label;if(old){group.remove(old);old.material.map?.dispose();old.material.dispose();}
@@ -652,7 +677,11 @@ function syncRemotePlayers(players){
  const slots=[[-1.65,0,-3.2],[0,0,-4.0],[1.65,0,-3.2]];
  entries.forEach(([uid,data],i)=>{
   let obj=remotePlayerObjects.get(uid);if(!obj){obj=createRemotePlayer(uid,data);remotePlayerObjects.set(uid,obj)}
-  obj.position.set(...slots[i]);obj.visible=data.alive!==false;
+  if(obj.parent!==(arenaRoot||scene)){obj.parent?.remove(obj);(arenaRoot||scene).add(obj);}
+  const pos=data.arenaPos;
+  if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)){obj.position.set(pos.x,0,pos.z);obj.rotation.y=Number(pos.yaw)||0;}
+  else obj.position.set(...slots[i]);
+  obj.visible=data.alive!==false;
   const oldHp=obj.userData.lastHp,oldName=obj.userData.lastName;
   if(oldHp!==(data.hp??1000)||oldName!==(data.name||'PLAYER')){refreshRemoteLabel(obj,data);obj.userData.lastHp=data.hp??1000;obj.userData.lastName=data.name||'PLAYER'}
  });
@@ -676,7 +705,7 @@ async function damageRemotePlayer(uid,amount=100){
  }catch(e){console.error(e);toast('Hit belum tersinkron: '+e.message)}
 }
 function resetMultiplayerArena(){
- for(const obj of remotePlayerObjects.values())scene?.remove(obj);
+ for(const obj of remotePlayerObjects.values())obj.parent?.remove(obj);
  remotePlayerObjects.clear();
  if(activeRoomCode&&firebaseUser){
   update(ref(db,`rooms/${activeRoomCode}/players/${firebaseUser.uid}`),{hp:1000,alive:true,ready:false,online:true}).catch(console.warn);
@@ -780,19 +809,23 @@ function phaseConfig(p){
  return{count:1,boss:true};
 }
 function spawnOneDrone(){
- if(!gameRunning||!xrSession)return;
+ if(!gameRunning||(!xrSession&&!classicActive))return;
  const drone=createDrone(phase,phase===5);
- const cameraPos=new THREE.Vector3();camera.getWorldPosition(cameraPos);
- const forward=new THREE.Vector3();camera.getWorldDirection(forward);
+ const localPos=getLocalArenaPosition()||{x:0,z:6};
+ const view=activeCamera();const worldDir=new THREE.Vector3();view.getWorldDirection(worldDir);
+ const worldOrigin=new THREE.Vector3();view.getWorldPosition(worldOrigin);
+ const localDir=arenaRoot?arenaRoot.worldToLocal(worldOrigin.clone().add(worldDir)).sub(arenaRoot.worldToLocal(worldOrigin.clone())).normalize():worldDir;
+ const forward=new THREE.Vector3(localDir.x,0,localDir.z).normalize();
  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+ const cameraPos=new THREE.Vector3(localPos.x,1.6,localPos.z);
  const side=(Math.random()-.5)*2.8,distance=phase===5?3.4:2.5+Math.random()*1.5;
  drone.position.copy(cameraPos).addScaledVector(forward,distance).addScaledVector(right,side);
  drone.position.y+=(Math.random()-.5)*1.5;drone.userData.baseY=drone.position.y;
- drone.lookAt(cameraPos);scene.add(drone);drones.push(drone);sound(180,650,.28,'triangle',.15);updateHUD();
+ drone.lookAt(cameraPos);(arenaRoot||scene).add(drone);drones.push(drone);sound(180,650,.28,'triangle',.15);updateHUD();
 }
 function clearArena(){
- drones.forEach(d=>scene.remove(d));projectiles.forEach(p=>scene.remove(p.mesh));
- effects.forEach(e=>scene.remove(e.mesh));enemyProjectiles.forEach(p=>scene.remove(p.mesh));
+ drones.forEach(d=>d.parent?.remove(d));projectiles.forEach(p=>p.mesh.parent?.remove(p.mesh));
+ effects.forEach(e=>e.mesh.parent?.remove(e.mesh));enemyProjectiles.forEach(p=>p.mesh.parent?.remove(p.mesh));
  drones=[];projectiles=[];effects=[];enemyProjectiles=[];updateHUD();
 }
 window.startPhase=()=>{
@@ -902,7 +935,7 @@ function destroyDrone(drone,position){
 }
 function enemyShoot(drone){
  if(!gameRunning||paused)return;
- const origin=drone.position.clone(),target=new THREE.Vector3();camera.getWorldPosition(target);
+ const origin=new THREE.Vector3(),target=new THREE.Vector3();drone.getWorldPosition(origin);activeCamera().getWorldPosition(target);
  const direction=target.sub(origin).normalize();
  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0xff493c}));
  mesh.position.copy(origin);scene.add(mesh);
@@ -911,7 +944,7 @@ function enemyShoot(drone){
 }
 function updateEnemySystems(time){
  if(!gameRunning||paused)return;
- const cameraPos=new THREE.Vector3();camera.getWorldPosition(cameraPos);
+ const cameraPos=new THREE.Vector3();activeCamera().getWorldPosition(cameraPos);
  drones.forEach(d=>{
   const interval=d.userData.boss?1100:2200;
   if(time-d.userData.lastShot>interval){d.userData.lastShot=time;enemyShoot(d)}
@@ -938,10 +971,19 @@ function render(time,frame){
   const results=frame.getHitTestResults(hitTestSource);
   if(results.length){
    const pose=results[0].getPose(renderer.xr.getReferenceSpace());
-   if(pose){reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix)}
-  }else reticle.visible=false;
+   if(pose){
+    reticle.visible=!arenaPlaced;reticle.matrix.fromArray(pose.transform.matrix);
+    if(!arenaPlaced&&arenaRoot){
+     const hit=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(pose.transform.matrix));
+     const view=activeCamera(),dir=new THREE.Vector3();view.getWorldDirection(dir);
+     arenaRoot.position.copy(hit);arenaRoot.rotation.set(0,Math.atan2(-dir.x,-dir.z),0);arenaPlaced=true;
+     syncRemotePlayers(lastRoomPlayers);toast('UNIFIED ARENA DIPASANG DI LANTAI');
+    }
+   }
+  }else if(!arenaPlaced)reticle.visible=false;
  }
  if(gameRunning&&!paused){
+  publishLocalArenaPosition(time);
   if(classicActive){
    const dt=classicMoveLastTime?Math.min((time-classicMoveLastTime)/1000,0.05):0.033;classicMoveLastTime=time;const speed=2.8*dt;
    const forward=new THREE.Vector3(-Math.sin(camera.rotation.y),0,-Math.cos(camera.rotation.y));
@@ -952,7 +994,7 @@ function render(time,frame){
    if(move.lengthSq()>0){move.normalize().multiplyScalar(speed);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8.35,8.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-8.35,8.35);}
   }
   for(const obj of remotePlayerObjects.values()){obj.rotation.y+=.006;if(obj.userData.ring)obj.userData.ring.rotation.z+=.012;}
-  const camPos=new THREE.Vector3();camera.getWorldPosition(camPos);
+  const camPos=getLocalArenaPosition()?new THREE.Vector3(getLocalArenaPosition().x,1.6,getLocalArenaPosition().z):new THREE.Vector3();
   drones.forEach(d=>{
    const u=d.userData;u.phase+=.018;d.position.y=u.baseY+Math.sin(time*.0015+u.phase)*.12;
    d.rotation.y+=u.boss?.008:.015;
@@ -977,7 +1019,7 @@ function prepareMatch(modeLabel){
  clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
  clearArena();resetMultiplayerArena();score=0;ammo=17;timeLeft=90;phase=0;phaseActive=false;spawnQueue=0;
  playerHealth=1000;paused=false;aiming=false;isReloading=false;classicActive=modeLabel==='CLASSIC';if(!classicActive)$('game').classList.remove('classic-mode');
- $('modeLabel').textContent=modeLabel;$('phaseLabel').textContent='0/5';$('timer').textContent=timeLeft;
+ $('modeLabel').textContent=modeLabel==='CLASSIC'?'UNIFIED • CLASSIC':modeLabel;$('phaseLabel').textContent='0/5';$('timer').textContent=timeLeft;
  $('spawnButton').disabled=false;$('spawnButton').innerHTML='SPAWN<br>PHASE';
  $('aimButton').classList.remove('active');$('reloadText').style.display='none';
  $('fireButton').disabled=false;$('fireButton').style.opacity='1';
@@ -989,13 +1031,8 @@ window.startClassic=async mode=>{
  if(xrSession||arStarting){toast('Sesi AR masih aktif.');return;}
  try{
   initAudio();setupScene();
-  if(classicArena){scene.remove(classicArena);classicArena.traverse(o=>{o.geometry?.dispose();if(o.material)o.material.dispose?.();});}
-  classicArena=new THREE.Group();
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,18),new THREE.MeshStandardMaterial({color:0x142b42,metalness:.25,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=0;classicArena.add(floor);
-  const grid=new THREE.GridHelper(18,36,0x39cfff,0x245071);grid.position.y=.012;classicArena.add(grid);
-  const boundaryMat=new THREE.MeshBasicMaterial({color:0x21bfe8});
-  [[0,0,-9],[0,0,9],[-9,0,0],[9,0,0]].forEach((v,i)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(i<2?18:.08,1.2,i<2?.08:18),boundaryMat);wall.position.set(v[0],.6,v[2]);classicArena.add(wall);});
-  scene.add(classicArena);renderer.domElement.style.pointerEvents='none';reticle.visible=false;camera.position.set(0,1.6,6);camera.rotation.set(0,0,0);camera.lookAt(0,1.35,0);renderer.xr.enabled=false;
+  createSharedArena(false);classicArena=arenaRoot;
+  renderer.domElement.style.pointerEvents='none';reticle.visible=false;camera.position.set(0,1.6,6);camera.rotation.set(0,0,0);camera.lookAt(0,1.35,0);renderer.xr.enabled=false;
   classicLook.down=false;classicLook.pointerId=null;Object.keys(classicMove).forEach(k=>classicMove[k]=false);classicLastFrame=0;classicMoveLastTime=0;
   prepareMatch('CLASSIC');$('game').classList.add('classic-mode');$('classicMovePad').style.display='grid';$('classicLookZone').style.display='block';
   toast('CLASSIC MODE • Tombol panah untuk jalan, geser layar untuk melihat.');
@@ -1007,7 +1044,7 @@ window.startAR=async mode=>{
  if(!navigator.xr){toast('WebXR tidak tersedia. Gunakan Chrome dan HTTPS.');return}
  arStarting=true;
  try{
-  initAudio();setupScene();classicActive=false;$('game').classList.remove('classic-mode');Object.keys(classicMove).forEach(k=>classicMove[k]=false);renderer.domElement.style.pointerEvents='none';renderer.xr.enabled=true;
+  initAudio();setupScene();if(mode==='UNIFIED ARENA'||selectedRoomMode==='UNIFIED ARENA'){createSharedArena(true);classicArena=null;}else{if(arenaRoot)scene.remove(arenaRoot);arenaRoot=null;arenaPlaced=true;}classicActive=false;$('game').classList.remove('classic-mode');Object.keys(classicMove).forEach(k=>classicMove[k]=false);renderer.domElement.style.pointerEvents='none';renderer.xr.enabled=true;
   const session=await navigator.xr.requestSession('immersive-ar',{
    requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],
    domOverlay:{root:document.body}
@@ -1015,7 +1052,7 @@ window.startAR=async mode=>{
   xrSession=session;
   session.addEventListener('end',()=>{
    if(xrSession===session)xrSession=null;
-   hitTestSource=null;gameRunning=false;classicActive=false;phaseActive=false;multiplayerActive=false;remotePlayerObjects.forEach(o=>scene.remove(o));remotePlayerObjects.clear();
+   hitTestSource=null;gameRunning=false;classicActive=false;phaseActive=false;arenaPlaced=false;multiplayerActive=false;remotePlayerObjects.forEach(o=>scene.remove(o));remotePlayerObjects.clear();
    clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
    hideMatchCountdown();
    spawnTimer=null;timerInterval=null;isReloading=false;
@@ -1025,6 +1062,7 @@ window.startAR=async mode=>{
   hideMatchCountdown();
   const viewer=await session.requestReferenceSpace('viewer');
   hitTestSource=await session.requestHitTestSource({space:viewer});
+  arenaPlaced=false;reticle.visible=true;
   clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
   clearArena();resetMultiplayerArena();score=0;ammo=17;timeLeft=90;phase=0;phaseActive=false;spawnQueue=0;
   playerHealth=1000;paused=false;aiming=false;isReloading=false;
@@ -1038,7 +1076,7 @@ window.startAR=async mode=>{
    if(!gameRunning||paused)return;
    timeLeft--;$('timer').textContent=timeLeft;if(timeLeft<=0)endGame();
   },1000);
-  toast('AR AKTIF • Tekan SPAWN PHASE untuk memulai.');
+  toast('AR AKTIF • Arahkan kamera ke lantai untuk memasang arena bersama.');
  }catch(e){
   console.error(e);toast('AR gagal: '+e.message);
   if(xrSession){const old=xrSession;xrSession=null;try{await old.end()}catch(_){}}
