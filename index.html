@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LIGHT WARS AR</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;
+ background:#050914;color:white;
+ font-family:Arial,sans-serif;
+}
+#hud{
+ position:fixed;top:12px;left:12px;right:12px;
+ z-index:5;pointer-events:none;
+ display:flex;justify-content:space-between;
+ gap:10px;
+}
+.panel{
+ background:#08172ddd;
+ border:1px solid #00cfff;
+ border-radius:12px;padding:10px;
+ box-shadow:0 0 15px #00bfff55;
+}
+#controls{
+ position:fixed;bottom:22px;left:0;right:0;
+ z-index:10;display:flex;justify-content:center;
+ gap:12px;padding:10px;
+}
+button{
+ border:1px solid #00eaff;
+ background:#062c46;
+ color:white;border-radius:14px;
+ padding:15px 20px;font-weight:bold;
+ font-size:14px;
+ box-shadow:0 0 15px #00dfff66;
+}
+button:active{background:#0879a0}
+#message{
+ position:fixed;top:85px;left:0;right:0;
+ text-align:center;z-index:5;
+ color:#8ffaff;font-size:13px;
+ pointer-events:none;
+}
+#crosshair{
+ position:fixed;top:50%;left:50%;
+ transform:translate(-50%,-50%);
+ z-index:4;color:#00faff;font-size:28px;
+ pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">
+ <div class="panel">
+  <b>LIGHT WARS AR</b><br>
+  <small>PLAYER HP: <span id="hp">100</span></small>
+ </div>
+ <div class="panel">
+  SCORE: <span id="score">0</span><br>
+  <small>LEVEL 01</small>
+ </div>
+</div>
+
+<div id="message">Tekan START AR untuk memulai</div>
+<div id="crosshair">+</div>
+
+<div id="controls">
+ <button id="place">PASANG MUSUH</button>
+ <button id="shoot">TEMBAK ⚡</button>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {ARButton} from 'three/addons/webxr/ARButton.js';
+
+const message=document.getElementById('message');
+const scoreText=document.getElementById('score');
+
+let score=0;
+let enemy=null;
+let hitSource=null;
+let refSpace=null;
+let placed=false;
+
+const scene=new THREE.Scene();
+
+const camera=new THREE.PerspectiveCamera();
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,
+ alpha:true
+});
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.xr.enabled=true;
+renderer.xr.setReferenceSpaceType('local');
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x334466,2));
+
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(1,3,2);
+scene.add(light);
+
+// Reticle
+const ring=new THREE.Mesh(
+ new THREE.RingGeometry(0.07,0.09,32),
+ new THREE.MeshBasicMaterial({
+  color:0x00ffff,
+  side:THREE.DoubleSide
+ })
+);
+ring.rotation.x=-Math.PI/2;
+ring.matrixAutoUpdate=false;
+ring.visible=false;
+scene.add(ring);
+
+// Enemy
+function createEnemy(){
+ const group=new THREE.Group();
+
+ const body=new THREE.Mesh(
+  new THREE.IcosahedronGeometry(0.13,1),
+  new THREE.MeshStandardMaterial({
+   color:0x00aaff,
+   emissive:0x0055ff,
+   emissiveIntensity:2,
+   metalness:0.5,
+   roughness:0.25
+  })
+ );
+
+ const eye=new THREE.Mesh(
+  new THREE.SphereGeometry(0.045,16,16),
+  new THREE.MeshBasicMaterial({color:0xff2222})
+ );
+ eye.position.set(0,0.04,0.115);
+
+ group.add(body,eye);
+
+ const glow=new THREE.PointLight(0x00aaff,2,1);
+ group.add(glow);
+
+ return group;
+}
+
+// AR button
+document.body.appendChild(
+ ARButton.createButton(renderer,{
+  requiredFeatures:['hit-test'],
+  optionalFeatures:['dom-overlay'],
+  domOverlay:{root:document.body}
+ })
+);
+
+renderer.xr.addEventListener('sessionstart',async()=>{
+ message.textContent='AR AKTIF! Cari permukaan datar.';
+ placed=false;
+
+ const session=renderer.xr.getSession();
+
+ refSpace=await session.requestReferenceSpace('viewer');
+ hitSource=await session.requestHitTestSource({
+  space:refSpace
+ });
+});
+
+renderer.xr.addEventListener('sessionend',()=>{
+ hitSource=null;
+ ring.visible=false;
+ message.textContent='AR berhenti.';
+});
+
+// Place enemy
+document.getElementById('place').onclick=()=>{
+ if(!renderer.xr.isPresenting){
+  message.textContent='Aktifkan START AR dahulu.';
+  return;
+ }
+
+ if(!ring.visible){
+  message.textContent='Arahkan kamera ke permukaan datar.';
+  return;
+ }
+
+ if(enemy)scene.remove(enemy);
+
+ enemy=createEnemy();
+ enemy.position.setFromMatrixPosition(ring.matrix);
+ enemy.quaternion.setFromRotationMatrix(ring.matrix);
+ scene.add(enemy);
+
+ placed=true;
+ message.textContent='MUSUH MUNCUL! Bidik dan tembak!';
+};
+
+// Shoot
+document.getElementById('shoot').onclick=()=>{
+ if(!renderer.xr.isPresenting||!enemy||!placed){
+  message.textContent='Pasang musuh terlebih dahulu!';
+  return;
+ }
+
+ // Laser virtual menuju target
+ const start=new THREE.Vector3();
+ camera.getWorldPosition(start);
+
+ const end=enemy.position.clone();
+
+ const geometry=new THREE.BufferGeometry()
+  .setFromPoints([start,end]);
+
+ const laser=new THREE.Line(
+  geometry,
+  new THREE.LineBasicMaterial({
+   color:0x00ffff
+  })
+ );
+
+ scene.add(laser);
+
+ setTimeout(()=>{
+  scene.remove(laser);
+  geometry.dispose();
+ },180);
+
+ // Hit target dalam permainan
+ scene.remove(enemy);
+ enemy=null;
+ placed=false;
+
+ score+=10;
+ scoreText.textContent=score;
+
+ message.textContent='TARGET BERHASIL DIKALAHKAN! +10';
+
+});
+
+// AR rendering
+renderer.setAnimationLoop((time,frame)=>{
+ if(frame&&hitSource){
+  const results=frame.getHitTestResults(hitSource);
+
+  if(results.length){
+   const pose=results[0].getPose(
+    renderer.xr.getReferenceSpace()
+   );
+
+   ring.visible=true;
+   ring.matrix.fromArray(pose.transform.matrix);
+  }else{
+   ring.visible=false;
+  }
+ }
+
+ if(enemy){
+  enemy.rotation.y+=0.015;
+  enemy.position.y+=Math.sin(time*0.002)*0.0005;
+ }
+
+ renderer.render(scene,camera);
+});
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
