@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>XR WARS AR 3.0 FIREBASE</title>
+<title>XR WARS AR 3.3 MULTIPLAYER COUNTDOWN</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
@@ -59,6 +59,18 @@ button{color:white;cursor:pointer;font-weight:bold}
 .solo-card{background:linear-gradient(#ff9c27,#b92c20 70%,#442334)}
 .ffa-card{background:linear-gradient(#ff6c76 0 42%,#82414c 42%,#42263c)}
 .teams-card{background:linear-gradient(#303052,#27294d 65%,#493d69)}
+/* FULLSCREEN MATCH COUNTDOWN */
+#matchCountdown{display:none;position:fixed;inset:0;z-index:10000;width:100vw;height:100vh;height:100dvh;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:radial-gradient(circle at center,#164c79 0%,#07182d 52%,#020711 100%);color:#fff;overflow:hidden}
+#matchCountdown.show{display:flex}
+#matchCountdown:before,#matchCountdown:after{content:"";position:absolute;inset:8%;border:1px solid #54d9ff55;transform:skewY(-8deg);pointer-events:none}
+#matchCountdown:after{inset:15% 3%;border-color:#ff9b3d44;transform:skewY(8deg)}
+.countdown-kicker{font-size:clamp(13px,2vw,22px);letter-spacing:clamp(4px,1vw,10px);color:#8ceaff;font-weight:900}
+#countdownNumber{font-size:clamp(150px,38vw, min(48vh,420px));font-weight:1000;line-height:1;margin:18px 0;text-shadow:0 0 22px #20cfff,0 0 65px #148bff;animation:countPulse .8s ease-in-out infinite alternate}
+#countdownStatus{font-size:clamp(18px,4vw,38px);font-weight:1000;letter-spacing:clamp(3px,1vw,9px);font-style:italic;color:#fff}
+#enterArButton{display:none;margin-top:28px;padding:17px 30px;min-width:min(340px,85vw);border:2px solid #9fffd0;background:linear-gradient(110deg,#29d982,#078c60);color:#04261d;font-size:clamp(18px,4vw,28px);font-weight:1000;letter-spacing:2px;box-shadow:0 0 30px #24e99a66}
+#enterArButton.show{display:block}
+@keyframes countPulse{from{transform:scale(.94);opacity:.8}to{transform:scale(1.04);opacity:1}}
+@media(orientation:portrait){#countdownNumber{font-size:clamp(150px,45vw,38vh)}}
 .room-panel,.room-waiting{display:none;position:absolute;left:27%;right:27%;top:24%;bottom:5%;z-index:5;border:2px solid #7fcaff;text-align:center;padding:15px}
 .room-panel.show,.room-waiting.show{display:flex;flex-direction:column;justify-content:space-around}
 /* FULL SCREEN FFA ROOM */
@@ -235,6 +247,13 @@ button{color:white;cursor:pointer;font-weight:bold}
  </div>
 </section>
 
+<div id="matchCountdown" aria-live="assertive">
+ <div class="countdown-kicker">XR WARS AR • MATCH STARTING</div>
+ <div id="countdownNumber">5</div>
+ <div id="countdownStatus">GET READY</div>
+ <button id="enterArButton" onclick="enterARFromCountdown()">TAP TO ENTER AR</button>
+ <div style="position:absolute;bottom:5%;font-size:11px;letter-spacing:3px;color:#8caac5">FREE FOR ALL • MULTIPLAYER</div>
+</div>
 <div id="playerModal">
  <div class="modal-box">
   <h2>PLAYER NAME</h2>
@@ -274,6 +293,40 @@ let roomCountdownTimer = null;
 let roomCountdownInterval = null;
 let currentRoomIsHost = false;
 let activeRoomHostUid = '';
+let matchCountdownInterval = null;
+let matchCountdownEndAt = 0;
+let matchCountdownPhase = '';
+
+function showMatchCountdown(endAt){
+ matchCountdownEndAt=endAt||Date.now()+5000;
+ matchCountdownPhase='countdown';
+ const panel=$('matchCountdown'),number=$('countdownNumber'),status=$('countdownStatus'),button=$('enterArButton');
+ panel.classList.add('show');button.classList.remove('show');status.textContent='GET READY';
+ clearInterval(matchCountdownInterval);
+ const tick=()=>{
+  const left=Math.max(0,Math.ceil((matchCountdownEndAt-Date.now())/1000));
+  number.textContent=left>0?String(left):'1';
+  if(left<=0){clearInterval(matchCountdownInterval);showFightScreen();}
+ };
+ tick();matchCountdownInterval=setInterval(tick,100);
+}
+function showFightScreen(){
+ matchCountdownPhase='fight';
+ $('countdownNumber').textContent='FIGHT!';
+ $('countdownStatus').textContent='MATCH IS LIVE';
+ $('enterArButton').classList.add('show');
+ try{initAudio();sound(220,880,.45,'sawtooth',.22);setTimeout(()=>sound(880,440,.2,'triangle',.15),180)}catch(e){}
+}
+window.enterARFromCountdown=()=>{
+ if(matchCountdownPhase!=='fight')return;
+ if(!activeRoomCode){toast('Kamu belum berada di room multiplayer.');return;}
+ $('matchCountdown').classList.remove('show');
+ window.startAR('FREE FOR ALL');
+};
+function hideMatchCountdown(){
+ clearInterval(matchCountdownInterval);matchCountdownInterval=null;
+ $('matchCountdown').classList.remove('show');
+}
 
 try {
   const credential = await signInAnonymously(auth);
@@ -377,12 +430,16 @@ async function registerInRoom(code, roomData){
   const data=snap.val(); if(!data)return;
   if(data.status==='countdown'){
    clearInterval(roomCountdownInterval);
+   showMatchCountdown(data.countdownEndsAt);
    const tick=()=>{const left=Math.max(0,Math.ceil((data.countdownEndsAt-Date.now())/1000));$('waitingInfo').textContent='GAME DIMULAI DALAM '+left+' DETIK';};
    tick(); roomCountdownInterval=setInterval(tick,200);
   } else if(data.status==='playing'){
    clearInterval(roomCountdownInterval); $('waitingInfo').textContent='ROOM DIMULAI!';
-   toast('ROOM DIMULAI • Bersiap masuk AR');
-  } else if(data.status==='waiting'){clearInterval(roomCountdownInterval);}
+   if(matchCountdownPhase!=='fight')showFightScreen();
+   toast('MATCH LIVE • Tekan TAP TO ENTER AR');
+  } else if(data.status==='waiting'){
+   clearInterval(roomCountdownInterval);hideMatchCountdown();matchCountdownPhase='';
+  }
  });
  $('roomCode').textContent=code;
  $('waitingTitle').textContent=roomData.mode+' ROOM';
@@ -755,10 +812,12 @@ window.startAR=async mode=>{
    if(xrSession===session)xrSession=null;
    hitTestSource=null;gameRunning=false;phaseActive=false;
    clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
+   hideMatchCountdown();
    spawnTimer=null;timerInterval=null;isReloading=false;
    if($('game').classList.contains('active'))showPage('lobby');
   },{once:true});
   await renderer.xr.setSession(session);
+  hideMatchCountdown();
   const viewer=await session.requestReferenceSpace('viewer');
   hitTestSource=await session.requestHitTestSource({space:viewer});
   clearInterval(spawnTimer);clearInterval(timerInterval);clearTimeout(reloadTimer);
