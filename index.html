@@ -129,14 +129,15 @@ button{color:white;cursor:pointer;font-weight:bold}
 .multi-hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);min-width:180px;max-width:48vw;padding:8px 12px;border:1px solid #58d9ff88;border-radius:9px;background:#06172dcc;text-align:center;font-size:11px;letter-spacing:1px;color:#dff7ff}.multi-hud b{display:block;color:#55eaff;margin-bottom:4px}.crosshair{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);font-size:25px;text-shadow:0 0 7px #00d9ff}
 .controls{position:absolute;bottom:9%;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 5%;gap:8px}
 /* CLASSIC MOBILE MOVEMENT + TOUCH LOOK */
-#classicMovePad{display:none;position:absolute;left:4%;bottom:19%;z-index:6;width:142px;height:142px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;pointer-events:auto;touch-action:none;user-select:none}
-#classicMovePad button{border:1px solid #9cecffaa;border-radius:12px;background:#061c32c9;color:#e8fbff;font-size:21px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+#classicMovePad{display:none;position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(18% + env(safe-area-inset-bottom));z-index:30;width:138px;height:138px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#classicMovePad button{border:1px solid #9cecffaa;border-radius:14px;background:#061c32e8;color:#e8fbff;font-size:23px;font-weight:900;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none; -webkit-tap-highlight-color:transparent}
 #classicMovePad button:active,#classicMovePad button.pressed{background:#087bbdcc;border-color:#75f2ff;box-shadow:0 0 12px #23cfff88}
 #classicMovePad .up{grid-column:2;grid-row:1}#classicMovePad .left{grid-column:1;grid-row:2}#classicMovePad .right{grid-column:3;grid-row:2}#classicMovePad .down{grid-column:2;grid-row:3}
-#classicLookHint{display:none;position:absolute;top:17%;left:50%;transform:translateX(-50%);z-index:4;padding:6px 10px;border-radius:8px;background:#06172c99;color:#c9efff;font-size:11px;pointer-events:none}
-#game.classic-mode #classicMovePad{display:grid}#game.classic-mode #classicLookHint{display:block}
-#gameCanvas{touch-action:none;user-select:none;-webkit-user-select:none}
-@media(max-width:760px){#classicMovePad{width:124px;height:124px;bottom:18%;left:3%}#classicMovePad button{font-size:18px}.controls{bottom:4%;padding:0 4%}.round{width:68px;height:68px}.fire{width:76px;height:76px}}
+#classicLookZone{display:none;position:fixed;left:43%;right:0;top:14%;bottom:25%;z-index:12;touch-action:none;pointer-events:auto;background:transparent;user-select:none;-webkit-user-select:none}
+#classicLookHint{display:none;position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:13;padding:6px 10px;border-radius:8px;background:#06172c99;color:#c9efff;font-size:11px;pointer-events:none}
+#game.classic-mode #classicMovePad{display:grid}#game.classic-mode #classicLookZone,#game.classic-mode #classicLookHint{display:block}
+#gameCanvas{touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+@media(max-width:760px){#classicMovePad{width:124px;height:124px;bottom:calc(18% + env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left))}#classicMovePad button{font-size:20px}#classicLookZone{left:42%;top:12%;bottom:27%}.controls{bottom:4%;padding:0 4%}.round{width:68px;height:68px}.fire{width:76px;height:76px}}
 .round{width:85px;height:85px;border:3px solid white;border-radius:50%;background:#0009;font-weight:900;font-style:italic;font-size:12px}
 .round.active{background:#168fca}
 .fire{width:90px;height:90px;border:3px solid white;border-radius:50%;background:#9b2b20c9;font-weight:900;font-style:italic}
@@ -268,7 +269,8 @@ button{color:white;cursor:pointer;font-weight:bold}
   <div class="scorebar"><span id="healthText">1000</span><div class="scoreline"><div id="healthFill"></div></div></div>
   <div class="ammo"><span id="ammoCount">17</span>/17<div class="ammo-stack" id="ammoStack"></div><div id="reloadText" style="display:none;color:#55eaff;margin-top:8px">RELOADING...</div></div>
   <div class="crosshair" id="crosshair">＋</div>
-  <div id="classicLookHint">GESER AREA LAYAR UNTUK MELIHAT SEKITAR</div>
+  <div id="classicLookHint">GESER SISI KANAN UNTUK MELIHAT SEKITAR</div>
+  <div id="classicLookZone" aria-label="Area geser kamera"></div>
   <div id="classicMovePad" aria-label="Kontrol gerak Classic Mode">
    <button class="up" data-move="forward" aria-label="Maju">▲</button>
    <button class="left" data-move="left" aria-label="Kiri">◀</button>
@@ -704,18 +706,18 @@ function setupScene(){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
  renderer.domElement.id='gameCanvas';document.body.appendChild(renderer.domElement);
  renderer.domElement.style.position='fixed';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='1';renderer.domElement.style.display='none';renderer.domElement.style.pointerEvents='none';
- renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!classicActive||e.button!==0)return;
-  e.preventDefault();classicLook.down=true;classicLook.pointerId=e.pointerId;classicLook.x=e.clientX;classicLook.y=e.clientY;
-  try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){ }
- },{passive:false});
- renderer.domElement.addEventListener('pointermove',e=>{
-  if(!classicActive||!classicLook.down||classicLook.pointerId!==e.pointerId||!camera)return;
-  e.preventDefault();const dx=e.clientX-classicLook.x,dy=e.clientY-classicLook.y;classicLook.x=e.clientX;classicLook.y=e.clientY;
-  camera.rotation.order='YXZ';camera.rotation.y-=dx*.0042;camera.rotation.x=Math.max(-1.15,Math.min(1.15,camera.rotation.x-dy*.0035));
- },{passive:false});
- const stopClassicLook=e=>{if(classicLook.pointerId===null||!e||e.pointerId===classicLook.pointerId){classicLook.down=false;classicLook.pointerId=null;}};
- renderer.domElement.addEventListener('pointerup',stopClassicLook);renderer.domElement.addEventListener('pointercancel',stopClassicLook);renderer.domElement.addEventListener('lostpointercapture',stopClassicLook);
+ const lookZone=document.getElementById('classicLookZone');
+ const applyClassicLook=(dx,dy)=>{if(!camera||!classicActive)return;camera.rotation.order='YXZ';camera.rotation.y-=dx*.006;camera.rotation.x=Math.max(-1.25,Math.min(1.25,camera.rotation.x-dy*.005));};
+ if(lookZone){
+  lookZone.addEventListener('pointerdown',e=>{if(!classicActive||e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();classicLook.down=true;classicLook.pointerId=e.pointerId;classicLook.x=e.clientX;classicLook.y=e.clientY;try{lookZone.setPointerCapture(e.pointerId)}catch(_){ }},{passive:false});
+  lookZone.addEventListener('pointermove',e=>{if(!classicActive||!classicLook.down||classicLook.pointerId!==e.pointerId)return;e.preventDefault();const dx=e.clientX-classicLook.x,dy=e.clientY-classicLook.y;classicLook.x=e.clientX;classicLook.y=e.clientY;applyClassicLook(dx,dy);},{passive:false});
+  const stopClassicLook=e=>{if(classicLook.pointerId===null||!e||e.pointerId===classicLook.pointerId){classicLook.down=false;classicLook.pointerId=null;}};
+  lookZone.addEventListener('pointerup',stopClassicLook);lookZone.addEventListener('pointercancel',stopClassicLook);lookZone.addEventListener('lostpointercapture',stopClassicLook);
+  // Fallback touch handlers for Android browsers that interrupt pointer drags.
+  lookZone.addEventListener('touchstart',e=>{if(!classicActive||!e.touches.length)return;e.preventDefault();const t=e.touches[0];classicLook.down=true;classicLook.x=t.clientX;classicLook.y=t.clientY;},{passive:false});
+  lookZone.addEventListener('touchmove',e=>{if(!classicActive||!classicLook.down||!e.touches.length)return;e.preventDefault();const t=e.touches[0],dx=t.clientX-classicLook.x,dy=t.clientY-classicLook.y;classicLook.x=t.clientX;classicLook.y=t.clientY;applyClassicLook(dx,dy);},{passive:false});
+  const stopTouchLook=()=>{classicLook.down=false;classicLook.pointerId=null;};lookZone.addEventListener('touchend',stopTouchLook,{passive:true});lookZone.addEventListener('touchcancel',stopTouchLook,{passive:true});
+ }
  document.querySelectorAll('#classicMovePad button[data-move]').forEach(btn=>{
   const key=btn.dataset.move;
   const release=e=>{if(e){e.preventDefault();try{btn.releasePointerCapture(e.pointerId)}catch(_){}}classicMove[key]=false;btn.classList.remove('pressed')};
@@ -993,9 +995,9 @@ window.startClassic=async mode=>{
   const grid=new THREE.GridHelper(18,36,0x39cfff,0x245071);grid.position.y=.012;classicArena.add(grid);
   const boundaryMat=new THREE.MeshBasicMaterial({color:0x21bfe8});
   [[0,0,-9],[0,0,9],[-9,0,0],[9,0,0]].forEach((v,i)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(i<2?18:.08,1.2,i<2?.08:18),boundaryMat);wall.position.set(v[0],.6,v[2]);classicArena.add(wall);});
-  scene.add(classicArena);renderer.domElement.style.pointerEvents='auto';reticle.visible=false;camera.position.set(0,1.6,6);camera.rotation.set(0,0,0);camera.lookAt(0,1.35,0);renderer.xr.enabled=false;
+  scene.add(classicArena);renderer.domElement.style.pointerEvents='none';reticle.visible=false;camera.position.set(0,1.6,6);camera.rotation.set(0,0,0);camera.lookAt(0,1.35,0);renderer.xr.enabled=false;
   classicLook.down=false;classicLook.pointerId=null;Object.keys(classicMove).forEach(k=>classicMove[k]=false);classicLastFrame=0;classicMoveLastTime=0;
-  prepareMatch('CLASSIC');$('game').classList.add('classic-mode');
+  prepareMatch('CLASSIC');$('game').classList.add('classic-mode');$('classicMovePad').style.display='grid';$('classicLookZone').style.display='block';
   toast('CLASSIC MODE • Tombol panah untuk jalan, geser layar untuk melihat.');
  }catch(e){console.error(e);toast('Classic Mode gagal dibuka: '+e.message);showPage('modePage');}
 };
