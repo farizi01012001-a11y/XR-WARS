@@ -29,7 +29,7 @@ button{color:white;cursor:pointer;font-weight:bold}
 .lobby-actions .coins{font-size:14px}
 #adminLoginBtn{background:linear-gradient(135deg,#80551a,#38250c);border:1px solid #e6b65d;color:#ffe4a3;font-size:11px;padding:10px 12px;border-radius:7px}
 #adminPanel{position:fixed;inset:0;z-index:1000;background:#020812eF;display:none;align-items:center;justify-content:center;padding:18px}
-#adminPanel.open{display:flex}.admin-box{width:min(420px,100%);background:linear-gradient(145deg,#122b43,#071321);border:1px solid #e5b75e;border-radius:15px;padding:22px;box-shadow:0 20px 60px #000b}.admin-box h2{color:#ffd17a;margin:0 0 8px}.admin-box input{display:block;width:100%;padding:13px;margin:10px 0;background:#06111e;color:white;border:1px solid #54718a;border-radius:7px}.admin-box button{width:100%;padding:12px;margin-top:8px;border-radius:7px;border:1px solid #66839c;background:#173b5b;color:white}.admin-box .admin-submit{background:linear-gradient(120deg,#9b671e,#62400e);border-color:#f1c66f;color:#fff2ce}.admin-status{color:#9dd8ff;font-size:13px;min-height:18px;margin-top:8px}
+#adminPanel.open{display:flex}.admin-box{width:min(460px,100%);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#122b43,#071321);border:1px solid #e5b75e;border-radius:15px;padding:22px;box-shadow:0 20px 60px #000b}.admin-box h2{color:#ffd17a;margin:0 0 8px}.admin-box input{display:block;width:100%;padding:13px;margin:10px 0;background:#06111e;color:white;border:1px solid #54718a;border-radius:7px}.admin-box button{width:100%;padding:12px;margin-top:8px;border-radius:7px;border:1px solid #66839c;background:#173b5b;color:white}.admin-box .admin-submit{background:linear-gradient(120deg,#9b671e,#62400e);border-color:#f1c66f;color:#fff2ce}.admin-status{color:#9dd8ff;font-size:13px;min-height:18px;margin-top:8px}
 .lobby-stage{position:relative;flex:1;min-height:0}
 .lobby-name{position:absolute;left:6%;top:5%;font-size:clamp(32px,5vw,60px);font-weight:1000;font-style:italic}
 .lobby-weapon{position:absolute;left:43%;top:48%;transform:translate(-50%,-50%) rotate(-8deg);width:clamp(230px,38vw,520px);height:clamp(90px,17vw,210px);filter:drop-shadow(0 18px 15px #0019)}
@@ -362,7 +362,12 @@ button{color:white;cursor:pointer;font-weight:bold}
    <button class="admin-submit" onclick="loginAdmin()">LOGIN ADMIN</button>
   </div>
   <div id="adminPanelActions" style="display:none">
-   <p>Login admin berhasil. Panel admin siap digunakan.</p>
+   <p style="color:#c8d9e8">PENGATURAN LOBBY</p>
+   <label for="lobbyBackgroundFile" style="display:block;margin:12px 0 6px;color:#ffe0a1;font-weight:bold">BACKGROUND LOBBY</label>
+   <input id="lobbyBackgroundFile" type="file" accept="image/*" style="display:block;width:100%;padding:10px;background:#06111e;color:white;border:1px solid #54718a;border-radius:7px">
+   <button class="admin-submit" onclick="saveLobbyBackground()">SIMPAN BACKGROUND UNTUK SEMUA PEMAIN</button>
+   <button onclick="resetLobbyBackground()">KEMBALIKAN BACKGROUND AWAL</button>
+   <p style="font-size:11px;color:#a9bfd2">Pilih gambar dari galeri HP. Gambar akan disimpan ke Firebase Realtime Database.</p>
    <button onclick="logoutAdmin()">LOGOUT ADMIN</button>
   </div>
   <div class="admin-status" id="adminStatus"></div>
@@ -486,6 +491,42 @@ window.loginAdmin=async()=>{
 window.logoutAdmin=async()=>{
  try{await signOut(auth);adminLoggedIn=false;firebaseUser=null;const guest=await signInAnonymously(auth);firebaseUser=guest.user;$('adminLoginBtn').textContent='ADMIN LOGIN';$('adminStatus').textContent='Admin logout. Kembali sebagai pemain.';$('adminPanelTitle').textContent='ADMIN LOGIN';$('adminLoginFields').style.display='block';$('adminPanelActions').style.display='none';$('adminEmail').value='';$('adminPassword').value='';}
  catch(error){$('adminStatus').textContent='Logout gagal: '+error.message;}
+};
+
+function applyLobbyBackground(value){
+ const lobby=$('lobby');
+ if(!lobby)return;
+ if(value){
+  lobby.style.backgroundImage=`linear-gradient(90deg,#030912b8,#07182755 55%,#020811aa),url("${value}")`;
+  lobby.style.backgroundSize='cover';lobby.style.backgroundPosition='center';lobby.style.backgroundRepeat='no-repeat';
+ }else{
+  lobby.style.backgroundImage='';lobby.style.backgroundSize='';lobby.style.backgroundPosition='';lobby.style.backgroundRepeat='';
+ }
+}
+const lobbyBackgroundRef=ref(db,'lobbySettings/background');
+onValue(lobbyBackgroundRef,snapshot=>applyLobbyBackground(snapshot.val()||''),error=>console.warn('Background sync:',error));
+window.saveLobbyBackground=async()=>{
+ if(!adminLoggedIn||firebaseUser?.uid!==ADMIN_UID){$('adminStatus').textContent='Akses admin diperlukan.';return;}
+ const file=$('lobbyBackgroundFile').files?.[0];
+ if(!file){$('adminStatus').textContent='Pilih gambar dari galeri terlebih dahulu.';return;}
+ if(!file.type.startsWith('image/')){$('adminStatus').textContent='File harus berupa gambar.';return;}
+ if(file.size>8*1024*1024){$('adminStatus').textContent='Ukuran gambar maksimal 8 MB.';return;}
+ $('adminStatus').textContent='Menyiapkan gambar...';
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Gagal membaca gambar.'));reader.readAsDataURL(file)});
+  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Gambar tidak bisa dibuka.'));image.src=dataUrl});
+  const scale=Math.min(1,1600/Math.max(img.width,img.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  const compressed=canvas.toDataURL('image/jpeg',0.78);
+  await set(lobbyBackgroundRef,compressed);
+  $('adminStatus').textContent='Berhasil! Background lobby semua pemain sudah diperbarui.';
+ }catch(error){console.error(error);$('adminStatus').textContent='Gagal menyimpan: '+(error.code||error.message);}
+};
+window.resetLobbyBackground=async()=>{
+ if(!adminLoggedIn||firebaseUser?.uid!==ADMIN_UID){$('adminStatus').textContent='Akses admin diperlukan.';return;}
+ try{await set(lobbyBackgroundRef,'');$('lobbyBackgroundFile').value='';$('adminStatus').textContent='Background awal berhasil dipulihkan untuk semua pemain.';}
+ catch(error){$('adminStatus').textContent='Gagal memulihkan: '+(error.code||error.message);}
 };
 
 window.showPage=id=>{
