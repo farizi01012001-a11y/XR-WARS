@@ -203,20 +203,19 @@ button{color:white;cursor:pointer;font-weight:bold}
 @media(max-width:650px){.lobby-mark{display:block;font-size:18px}.lobby-mark:after{font-size:13px}.lobby-tabs{gap:8px}.lobby-tabs button{font-size:9px}.lobby-operator{left:48%;top:51%;width:46vw;height:72%;}.lobby-name{top:5%;font-size:30px}.lobby-pass{top:21%;right:2%;width:100px;padding:8px 5px}.pass-emblem{font-size:48px}.pass-title{font-size:12px}.pass-tier{font-size:10px}.lobby-bottom{left:3%;right:3%;bottom:3%;padding:10px}.lobby-skin h2{font-size:19px}.lobby-play{width:38%;min-width:110px;height:60px;font-size:20px}}
 
 
-/* ADMIN CUSTOM LOBBY BACKGROUND */
-#adminBgButton{display:none;background:linear-gradient(120deg,#9a5a20,#d89545)!important;border:1px solid #ffe0a8!important;color:#fff!important}
-#adminBgModal{display:none;position:fixed;inset:0;z-index:5000;background:#000d;align-items:center;justify-content:center;padding:16px}
-#adminBgModal.open{display:flex}
-.admin-bg-box{width:min(440px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#142c43,#071321);border:1px solid #e5ad67;border-radius:14px;padding:20px;box-shadow:0 15px 55px #000c}
-.admin-bg-box h2{margin:0 0 8px;color:#ffd39a}
-.admin-bg-box p{color:#c4d5e3;font-size:13px;line-height:1.5}
-.admin-bg-box input[type=file]{width:100%;margin:12px 0;padding:10px;background:#091a2a;color:#fff;border:1px solid #54718b;border-radius:8px}
-#adminBgPreview{display:none;width:100%;max-height:190px;object-fit:cover;border-radius:8px;border:1px solid #7893a8}
-.admin-bg-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
-.admin-bg-actions button{flex:1;min-width:110px;padding:12px;border:1px solid #6d91ac;border-radius:8px;background:#183b59}
-.admin-bg-actions .save{background:#168653;border-color:#6cf0ad}
-#lobby{background-position:center;background-size:cover;background-repeat:no-repeat}
-
+.unlock-all-btn{background:linear-gradient(135deg,#b47a32,#f0c77c)!important;color:#101820!important;border:1px solid #ffe0a1!important;font-size:11px!important;letter-spacing:1px;padding:10px 12px!important;box-shadow:0 0 18px #d99a4544}
+.admin-overlay{display:none;position:fixed;inset:0;z-index:10050;background:#020710df;backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px}
+.admin-overlay.open{display:flex}
+.admin-box{width:min(420px,100%);padding:26px 22px;background:linear-gradient(145deg,#172b3d,#07111e);border:1px solid #c99a58;border-radius:16px;box-shadow:0 20px 70px #000c;text-align:center}
+.admin-kicker{font-size:10px;letter-spacing:3px;color:#e7b76f}
+.admin-box h2{font-size:25px;letter-spacing:2px;margin:12px 0 20px}
+.admin-box p{color:#b7c9d8;line-height:1.6;font-size:14px}
+.admin-box input{display:block;width:100%;padding:14px;margin:10px 0;background:#06101c;border:1px solid #466078;border-radius:8px;color:white;font-size:15px;outline:none}
+.admin-primary,.admin-cancel{width:100%;padding:13px;margin-top:10px;border-radius:8px;font-weight:900;letter-spacing:1px}
+.admin-primary{background:linear-gradient(120deg,#d9a45b,#f4d18d);color:#111;border:0}
+.admin-cancel{background:#142638;color:#d9e8f4;border:1px solid #536d82}
+.admin-error{color:#ff8790;font-size:12px;min-height:17px;margin:5px 0}
+@media(max-width:650px){.unlock-all-btn{font-size:9px!important;padding:8px 7px!important}.lobby-nav{gap:5px;padding:0 2%}.lobby-actions{gap:4px}}
 </style>
 </head>
 <body>
@@ -243,7 +242,7 @@ button{color:white;cursor:pointer;font-weight:bold}
    <button onclick="toast('GIFT BELUM TERSEDIA')">🎁</button>
    <button class="coins">🔵 21 +</button>
    <button onclick="toast('SETTINGS XR WARS')">⚙</button>
-   <button id="adminBgButton" onclick="openAdminBg()">🖼 ADMIN BG</button>
+   <button class="unlock-all-btn" onclick="openAdminLogin()">UNLOCK ALL</button>
   </div>
  </div>
  <div class="lobby-stage">
@@ -363,18 +362,24 @@ button{color:white;cursor:pointer;font-weight:bold}
   <button class="main" onclick="closeName()" style="margin-top:8px">CANCEL</button>
  </div>
 </div>
-
-<div id="adminBgModal">
- <div class="admin-bg-box">
-  <h2>ADMIN • CUSTOM BACKGROUND</h2>
-  <p>Pilih gambar dari galeri. Setelah disimpan, semua pemain akan menerima background lobby yang sama.</p>
-  <input id="adminBgFile" type="file" accept="image/*" onchange="previewAdminBg(event)">
-  <img id="adminBgPreview" alt="Preview background">
-  <div class="admin-bg-actions">
-   <button class="save" id="adminBgSave" onclick="saveAdminBackground()">SIMPAN</button>
-   <button onclick="closeAdminBg()">TUTUP</button>
-  </div>
-  <p id="adminBgStatus">Background saat ini disinkronkan melalui Firebase.</p>
+<div id="adminLoginModal" class="admin-overlay">
+ <div class="admin-box">
+  <div class="admin-kicker">XR WARS • RESTRICTED ACCESS</div>
+  <h2>ADMIN LOGIN</h2>
+  <input id="adminEmail" type="email" autocomplete="username" placeholder="Email admin">
+  <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password admin">
+  <div id="adminLoginError" class="admin-error"></div>
+  <button class="admin-primary" onclick="loginAdmin()">LOGIN</button>
+  <button class="admin-cancel" onclick="closeAdminLogin()">CANCEL</button>
+ </div>
+</div>
+<div id="adminPanelModal" class="admin-overlay">
+ <div class="admin-box">
+  <div class="admin-kicker">ACCESS GRANTED</div>
+  <h2>ADMIN PANEL</h2>
+  <p>Login admin berhasil. Area ini disiapkan untuk fitur khusus admin yang akan ditambahkan berikutnya.</p>
+  <button class="admin-primary" onclick="closeAdminPanel()">CONTINUE</button>
+  <button class="admin-cancel" onclick="adminLogout()">LOGOUT ADMIN</button>
  </div>
 </div>
 <div id="toast"></div>
@@ -382,7 +387,7 @@ button{color:white;cursor:pointer;font-weight:bold}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getDatabase, ref, get, set, update, onValue, onDisconnect, off, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const firebaseConfig = {
@@ -395,13 +400,6 @@ const firebaseConfig = {
   appId: "1:114628469903:web:c6cf5c74e47bae20e2fcfa",
   measurementId: "G-HFFN4GG1FY"
 };
-
-// SETUP ADMIN: isi UID Firebase milik akun/perangkat admin di array ini.
-// UID dapat dilihat di Console browser setelah login (pesan "XR ADMIN SETUP UID").
-const ADMIN_UIDS = ["GANTI_DENGAN_UID_ADMIN"];
-// Isi sesuai Cloudinary: nama cloud dan unsigned upload preset.
-const CLOUDINARY_CLOUD_NAME = "ISI_CLOUD_NAME";
-const CLOUDINARY_UPLOAD_PRESET = "ISI_UNSIGNED_PRESET";
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
@@ -458,61 +456,51 @@ function hideMatchCountdown(){
 }
 
 try {
-  const credential = await signInAnonymously(auth);
+  const credential = auth.currentUser ? {user:auth.currentUser} : await signInAnonymously(auth);
   firebaseUser = credential.user;
-  console.log('Firebase anonymous login OK:', firebaseUser.uid);
+  console.log('Firebase login OK:', firebaseUser.uid);
 } catch (error) {
   console.error('Firebase login failed:', error);
   setTimeout(() => toast('Firebase gagal terhubung: ' + error.message), 800);
 }
-const $=id=>document.getElementById(id);
 
-// ADMIN BACKGROUND: upload image to Cloudinary, save URL to Firebase Realtime Database.
-let isXRAdmin=false;
-if(firebaseUser){
- console.log('XR ADMIN SETUP UID:',firebaseUser.uid);
- isXRAdmin=ADMIN_UIDS.includes(firebaseUser.uid)&&!ADMIN_UIDS.includes('GANTI_DENGAN_UID_ADMIN');
-}
-let adminBgPreviewUrl='';
-const globalLobbyBgRef=ref(db,'globalSettings/lobbyBackground');
-function applyGlobalLobbyBackground(url){
- const lobby=$('lobby');
- if(!lobby)return;
- if(url){
-  const safeUrl=String(url);
-  lobby.style.backgroundImage='linear-gradient(90deg,#020812d9 0%,#0718279c 38%,#06132166 68%,#020811c9 100%),url('+JSON.stringify(safeUrl)+')';
-  lobby.style.backgroundSize='cover';lobby.style.backgroundPosition='center';lobby.style.backgroundRepeat='no-repeat';
- }else{lobby.style.removeProperty('background-image');}
-}
-onValue(globalLobbyBgRef,snap=>{const data=snap.val();applyGlobalLobbyBackground(data?.url||'');});
-window.openAdminBg=()=>{if(!isXRAdmin){toast('Khusus ADMIN');return}$('adminBgModal').classList.add('open');};
-window.closeAdminBg=()=>{$('adminBgModal').classList.remove('open');};
-window.previewAdminBg=event=>{
- const file=event.target.files?.[0];if(!file)return;
- if(!file.type.startsWith('image/')){toast('Pilih file gambar');return;}
- if(file.size>10*1024*1024){toast('Ukuran gambar maksimal 10 MB');event.target.value='';return;}
- if(adminBgPreviewUrl)URL.revokeObjectURL(adminBgPreviewUrl);
- adminBgPreviewUrl=URL.createObjectURL(file);$('adminBgPreview').src=adminBgPreviewUrl;$('adminBgPreview').style.display='block';
- $('adminBgStatus').textContent='Gambar siap diunggah: '+file.name;
-};
-window.saveAdminBackground=async()=>{
- if(!isXRAdmin){toast('Akses ditolak: khusus admin');return;}
- const file=$('adminBgFile').files?.[0];
- if(!file){toast('Pilih gambar terlebih dahulu');return;}
- if(CLOUDINARY_CLOUD_NAME==='ISI_CLOUD_NAME'||CLOUDINARY_UPLOAD_PRESET==='ISI_UNSIGNED_PRESET'){toast('Isi konfigurasi Cloudinary terlebih dahulu');return;}
- const btn=$('adminBgSave');btn.disabled=true;btn.textContent='MENGUNGGAH...';$('adminBgStatus').textContent='Mengunggah gambar...';
- try{
-  const form=new FormData();form.append('file',file);form.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);form.append('folder','xr-wars-lobby');
-  const response=await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,{method:'POST',body:form});
-  const result=await response.json();if(!response.ok||!result.secure_url)throw new Error(result.error?.message||'Upload gagal');
-  await set(globalLobbyBgRef,{url:result.secure_url,updatedAt:Date.now(),updatedBy:firebaseUser.uid});
-  $('adminBgStatus').textContent='Berhasil! Semua pemain akan melihat background baru.';toast('BACKGROUND BERHASIL DIGANTI');$('adminBgFile').value='';
- }catch(error){console.error(error);$('adminBgStatus').textContent='Gagal: '+error.message;toast('Gagal menyimpan background: '+error.message);}
- finally{btn.disabled=false;btn.textContent='SIMPAN';}
-};
+const $=id=>document.getElementById(id);
 let playerName=localStorage.getItem('xr_player_name')||'VIPER';
 $('playerLabel').textContent=playerName;
-if(isXRAdmin)$('adminBgButton').style.display='inline-block';
+
+window.openAdminLogin=()=>{$('adminLoginError').textContent='';$('adminEmail').value='';$('adminPassword').value='';$('adminLoginModal').classList.add('open')};
+window.closeAdminLogin=()=>$('adminLoginModal').classList.remove('open');
+window.closeAdminPanel=()=>$('adminPanelModal').classList.remove('open');
+window.loginAdmin=async()=>{
+ const email=$('adminEmail').value.trim(), password=$('adminPassword').value;
+ const errorBox=$('adminLoginError');
+ if(!email||!password){errorBox.textContent='Isi email dan password admin.';return}
+ errorBox.textContent='MEMERIKSA AKUN...';
+ try{
+  const credential=await signInWithEmailAndPassword(auth,email,password);
+  const user=credential.user;
+  firebaseUser=user;
+  const adminSnapshot=await get(ref(db,'admins/'+user.uid));
+  const adminData=adminSnapshot.val();
+  const allowed=adminData===true || adminData==='admin' || adminData?.role==='admin' || adminData?.isAdmin===true;
+  if(!allowed){
+   await signOut(auth);
+   const guest=await signInAnonymously(auth);firebaseUser=guest.user;
+   throw new Error('Akun berhasil login, tetapi UID belum terdaftar sebagai admin.');
+  }
+  closeAdminLogin();$('adminPanelModal').classList.add('open');
+  toast('ADMIN ACCESS GRANTED');
+ }catch(error){
+  console.error('Admin login:',error);
+  errorBox.textContent=error.code==='auth/invalid-credential'?'Email atau password salah.':error.message||'Login gagal.';
+ }
+};
+window.adminLogout=async()=>{
+ closeAdminPanel();
+ try{await signOut(auth);const guest=await signInAnonymously(auth);firebaseUser=guest.user;toast('ADMIN LOGOUT • GUEST MODE')}
+ catch(e){toast('Gagal kembali ke guest mode: '+e.message)}
+};
+
 
 window.showPage=id=>{
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
