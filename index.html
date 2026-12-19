@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>XR WARS AR 3.10 CINEMATIC LOBBY</title>
+<title>XR WARS AR 3.13 SKY CITY CUSTOM ICONS</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
@@ -171,15 +171,22 @@ button{color:white;cursor:pointer;font-weight:bold}
 }
 
 /* XR WARS 3.10 - CINEMATIC REALISTIC LOBBY */
-#lobby{background:#050b13;position:absolute;overflow:hidden}
-#lobby:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030912f2 0%,#071827c9 38%,#06132180 68%,#020811e8 100%),radial-gradient(ellipse at 52% 44%,#42617a66 0%,transparent 43%),repeating-linear-gradient(90deg,transparent 0 9%,#9bc9df0a 9.1% 9.3%),linear-gradient(180deg,#101d2b,#070d16 72%,#02050a);pointer-events:none}
+#lobby{background:radial-gradient(ellipse at 50% 10%,#b9edff 0%,#4b9ed0 23%,#15518c 52%,#071b3d 100%);position:absolute;overflow:hidden}
+#lobby:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 13%,#fff8d966 0%,transparent 25%),linear-gradient(180deg,#79c8f255 0%,#286da544 48%,#06152eaa 100%),repeating-linear-gradient(90deg,transparent 0 8%,#d8f5ff0c 8.1% 8.3%);pointer-events:none;opacity:.42}
 #lobby:after{content:"";position:absolute;left:0;right:0;bottom:0;height:28%;background:linear-gradient(180deg,transparent,#02060bf2 75%),repeating-linear-gradient(90deg,#b8d6e511 0 2px,transparent 2px 12%),linear-gradient(0deg,#111d27,#263746);clip-path:polygon(0 20%,100% 0,100% 100%,0 100%);opacity:.9;pointer-events:none}
-.lobby-nav{position:relative;z-index:5;background:linear-gradient(90deg,#030a13f2,#0a1b2ad9,#030a13f2);border-bottom:1px solid #8ba8b955;box-shadow:0 8px 30px #0009;backdrop-filter:blur(12px)}
+.lobby-nav{position:relative;z-index:5;background:linear-gradient(90deg,#082746d9,#124c78cc,#082746d9);border-bottom:1px solid #8ba8b955;box-shadow:0 8px 30px #0009;backdrop-filter:blur(12px)}
 .lobby-mark{display:block;font-size:25px;font-weight:1000;letter-spacing:2px;color:#e4a75e}.lobby-mark:after{content:" XR WARS";color:#eef6fc;font-size:18px;vertical-align:middle}
 .lobby-tabs button{color:#a9bac9;font-weight:800;text-shadow:0 2px 4px #000}.lobby-tabs button.selected{color:#fff;border-bottom:3px solid #e9a34e;text-shadow:0 0 12px #f2a34d}
 .lobby-actions button{background:#142638cc;border:1px solid #829caf66;box-shadow:inset 0 1px #fff2}
-.lobby-stage{z-index:2;overflow:hidden;background:radial-gradient(ellipse at 51% 65%,#a2b6c21a,transparent 38%)}
-.lobby-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#020812a8,transparent 34%,transparent 67%,#020812a8),repeating-linear-gradient(90deg,transparent 0 17%,#c8dce30a 17.1% 17.3%);pointer-events:none}
+[data-custom-icon] img{width:100%;height:100%;max-width:42px;max-height:42px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 5px #0009)}
+.lobby-actions [data-custom-icon]{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px}
+.pass-emblem[data-custom-icon]{display:flex;align-items:center;justify-content:center;min-height:52px}
+.sky-weapon{position:absolute;z-index:3;bottom:25%;width:clamp(105px,14vw,190px);height:38px;opacity:.8;filter:drop-shadow(0 10px 9px #001326aa);pointer-events:none}
+.sky-weapon:before{content:"";position:absolute;left:12%;top:9px;width:70%;height:14px;background:linear-gradient(180deg,#d8e8ef,#506b7d 48%,#182c42);clip-path:polygon(0 20%,78% 0,100% 35%,93% 100%,8% 100%)}
+.sky-weapon:after{content:"";position:absolute;left:35%;top:20px;width:17%;height:18px;background:linear-gradient(90deg,#162638,#9eb2bf,#26394b);clip-path:polygon(0 0,100% 0,78% 100%,25% 100%)}
+.sky-weapon.rifle{left:5%;transform:rotate(-13deg) scale(1.12)}.sky-weapon.pistol{right:6%;bottom:29%;transform:rotate(12deg) scale(.8)}.sky-weapon.pistol:before{left:8%;width:64%;height:13px}.sky-weapon.pistol:after{left:38%;top:19px;width:20%;height:16px}
+.lobby-stage{z-index:2;overflow:hidden;background:radial-gradient(ellipse at 51% 65%,#d6f4ff33,transparent 38%),linear-gradient(180deg,#62b8e422,transparent 55%)}
+.lobby-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061a35aa,transparent 28%,transparent 72%,#061a35aa),radial-gradient(ellipse at 50% 30%,#f4fcff22,transparent 55%),repeating-linear-gradient(90deg,transparent 0 17%,#c8f0ff16 17.1% 17.3%);pointer-events:none}
 .lobby-stage:after{content:"DEPLOYMENT BAY  //  SECTOR 07";position:absolute;right:4%;top:7%;font-size:clamp(9px,1vw,13px);letter-spacing:4px;color:#b4c6d288;font-weight:800}
 .lobby-name{z-index:4;left:5%;top:8%;font-size:clamp(30px,5vw,62px);color:#f2f5f7;text-shadow:0 4px 18px #000;font-style:italic}
 .lobby-name:before{content:"OPERATOR";display:block;font-size:11px;letter-spacing:5px;color:#e7a451;font-style:normal;margin-bottom:8px}
@@ -228,13 +235,14 @@ button{color:white;cursor:pointer;font-weight:bold}
    <button onclick="lobbyTab('STORE')">STORE</button>
   </div>
   <div class="lobby-actions">
-   <button onclick="toast('GIFT BELUM TERSEDIA')">🎁</button>
-   <button class="coins">🔵 21 +</button>
+   <button onclick="toast('GIFT BELUM TERSEDIA')"><span data-custom-icon="gift">🎁</span></button>
+   <button class="coins"><span data-custom-icon="credits">🔵</span> 21 +</button>
    <button id="adminLoginBtn" onclick="openAdminLogin()">ADMIN LOGIN</button>
-   <button onclick="toast('SETTINGS XR WARS')">⚙</button>
+   <button onclick="toast('SETTINGS XR WARS')"><span data-custom-icon="settings">⚙</span></button>
   </div>
  </div>
  <div class="lobby-stage">
+  <div class="sky-weapon rifle" aria-hidden="true"></div><div class="sky-weapon pistol" aria-hidden="true"></div>
   <div class="lobby-operator" aria-label="Armored operator visual">
    <div class="operator-head"></div><div class="operator-visor"></div>
    <div class="operator-shoulder left"></div><div class="operator-shoulder right"></div>
@@ -249,13 +257,13 @@ button{color:white;cursor:pointer;font-weight:bold}
    <div class="weapon-grip"></div><div class="weapon-barrel"></div><div class="weapon-trigger"></div>
   </div>
   <div class="lobby-pass">
-   <div class="pass-emblem">🐺</div>
+   <div class="pass-emblem" data-custom-icon="pass">🐺</div>
    <div class="pass-title">SHAKA PASS</div>
    <div class="pass-tier">TIER 1</div>
   </div>
   <div class="lobby-bottom">
    <div class="lobby-skin">
-    <small>🎨 &nbsp; UNCOMMON</small>
+    <small><span data-custom-icon="skin">🎨</span> &nbsp; UNCOMMON</small>
     <h2>FACTORY</h2>
     <button class="main" onclick="editName()">EDIT NAME</button>
    </div>
@@ -269,13 +277,13 @@ button{color:white;cursor:pointer;font-weight:bold}
   <button class="mode-back" onclick="showPage('lobby')">❮</button>
   <h1>CHOOSE MODE</h1>
   <div class="mode-grid" id="modeGrid">
-   <button class="mode solo-card" onclick="startAR('SOLO')"><span class="emoji">🚁</span><h2>SOLO</h2></button>
-   <button class="mode ffa-card" onclick="selectRoomMode('FREE FOR ALL')"><span class="emoji">⚔️</span><h2>FREE FOR ALL</h2></button>
-   <button class="mode teams-card" onclick="selectRoomMode('TEAMS')"><span class="emoji">🐺⚡</span><h2>TEAMS</h2></button>
-   <button class="mode unified-card" onclick="selectRoomMode('UNIFIED ARENA')"><span class="emoji">🌐</span><h2>UNIFIED ARENA</h2><small>CLASSIC + XR CROSS-PLAY</small></button>
+   <button class="mode solo-card" onclick="startAR('SOLO')"><span class="emoji" data-custom-icon="mode_solo">🚁</span><h2>SOLO</h2></button>
+   <button class="mode ffa-card" onclick="selectRoomMode('FREE FOR ALL')"><span class="emoji" data-custom-icon="mode_ffa">⚔️</span><h2>FREE FOR ALL</h2></button>
+   <button class="mode teams-card" onclick="selectRoomMode('TEAMS')"><span class="emoji" data-custom-icon="mode_teams">🐺⚡</span><h2>TEAMS</h2></button>
+   <button class="mode unified-card" onclick="selectRoomMode('UNIFIED ARENA')"><span class="emoji" data-custom-icon="mode_unified">🌐</span><h2>UNIFIED ARENA</h2><small>CLASSIC + XR CROSS-PLAY</small></button>
   </div>
   <div id="roomPanel" class="room-panel">
-   <div class="room-art" id="roomArt">⚔️</div>
+   <div class="room-art" id="roomArt" data-custom-icon="room">⚔️</div>
    <h2 id="roomTitle">FREE FOR ALL</h2>
    <button class="create-room" onclick="createRoom()">CREATE ROOM</button>
    <button class="join-room" onclick="joinRoom()">JOIN ROOM</button>
@@ -288,7 +296,7 @@ button{color:white;cursor:pointer;font-weight:bold}
     <div><div class="ffa-code" id="roomCode">------</div><div class="ffa-count" id="ffaCount">1 / 4 PLAYERS</div></div>
    </div>
    <div class="ffa-slots" id="ffaSlots">
-    <div class="ffa-slot host"><span class="slot-num">PLAYER 1</span><div class="ffa-avatar">🧑‍🚀</div><div class="ffa-player-name">HOST</div><div class="ffa-player-state">HOST</div></div>
+    <div class="ffa-slot host"><span class="slot-num">PLAYER 1</span><div class="ffa-avatar" data-custom-icon="avatar">🧑‍🚀</div><div class="ffa-player-name">HOST</div><div class="ffa-player-state">HOST</div></div>
     <div class="ffa-slot"><span class="slot-num">PLAYER 2</span><div class="ffa-empty"><b>＋</b>WAITING FOR PLAYER</div><button class="ffa-invite" onclick="inviteRoom()">＋ INVITE</button></div>
     <div class="ffa-slot"><span class="slot-num">PLAYER 3</span><div class="ffa-empty"><b>＋</b>WAITING FOR PLAYER</div><button class="ffa-invite" onclick="inviteRoom()">＋ INVITE</button></div>
     <div class="ffa-slot"><span class="slot-num">PLAYER 4</span><div class="ffa-empty"><b>＋</b>WAITING FOR PLAYER</div><button class="ffa-invite" onclick="inviteRoom()">＋ INVITE</button></div>
@@ -368,6 +376,17 @@ button{color:white;cursor:pointer;font-weight:bold}
    <button class="admin-submit" onclick="saveLobbyBackground()">SIMPAN BACKGROUND UNTUK SEMUA PEMAIN</button>
    <button onclick="resetLobbyBackground()">KEMBALIKAN BACKGROUND AWAL</button>
    <p style="font-size:11px;color:#a9bfd2">Pilih gambar dari galeri HP. Gambar akan disimpan ke Firebase Realtime Database.</p>
+   <hr style="border-color:#35516a;margin:18px 0">
+   <p style="color:#c8d9e8;font-weight:bold">CUSTOM ICON • GAMBAR SENDIRI</p>
+   <label for="lobbyIconTarget" style="display:block;margin:10px 0 6px;color:#ffe0a1">PILIH IKON YANG INGIN DIGANTI</label>
+   <select id="lobbyIconTarget" style="width:100%;padding:12px;background:#06111e;color:white;border:1px solid #54718a;border-radius:7px">
+    <option value="gift">Gift</option><option value="credits">Koin</option><option value="settings">Settings</option><option value="pass">Emblem pass</option><option value="skin">Ikon skin</option><option value="mode_solo">Mode Solo</option><option value="mode_ffa">Mode Free For All</option><option value="mode_teams">Mode Teams</option><option value="mode_unified">Mode Unified Arena</option><option value="room">Ikon room</option><option value="avatar">Avatar pemain</option>
+   </select>
+   <input id="lobbyIconFile" type="file" accept="image/png,image/jpeg,image/webp" style="display:block;width:100%;margin-top:10px;padding:10px;background:#06111e;color:white;border:1px solid #54718a;border-radius:7px">
+   <img id="lobbyIconPreview" alt="Preview ikon" style="display:none;width:76px;height:76px;object-fit:contain;margin:10px auto;background:#0b2035;border:1px solid #54718a;border-radius:10px;padding:8px">
+   <button class="admin-submit" onclick="saveLobbyIcon()">SIMPAN IKON UNTUK SEMUA PEMAIN</button>
+   <button onclick="resetLobbyIcon()">KEMBALIKAN IKON TERPILIH</button>
+   <p style="font-size:11px;color:#a9bfd2">Gunakan gambar PNG, JPG, atau WEBP. Ikon tersinkron ke semua pemain.</p>
    <button onclick="logoutAdmin()">LOGOUT ADMIN</button>
   </div>
   <div class="admin-status" id="adminStatus"></div>
@@ -528,6 +547,44 @@ window.resetLobbyBackground=async()=>{
  try{await set(lobbyBackgroundRef,'');$('lobbyBackgroundFile').value='';$('adminStatus').textContent='Background awal berhasil dipulihkan untuk semua pemain.';}
  catch(error){$('adminStatus').textContent='Gagal memulihkan: '+(error.code||error.message);}
 };
+
+
+const lobbyIconsRef=ref(db,'lobbySettings/icons');
+function applyCustomIcons(iconMap){
+ document.querySelectorAll('[data-custom-icon]').forEach(el=>{
+  if(el.dataset.defaultIconHtml===undefined)el.dataset.defaultIconHtml=el.innerHTML;
+  const key=el.dataset.customIcon, url=iconMap?.[key];
+  if(url){el.innerHTML='';const img=document.createElement('img');img.src=url;img.alt=key+' icon';el.appendChild(img);}
+  else{el.innerHTML=el.dataset.defaultIconHtml;}
+ });
+}
+onValue(lobbyIconsRef,snapshot=>applyCustomIcons(snapshot.val()||{}),error=>console.warn('Icon sync:',error));
+window.saveLobbyIcon=async()=>{
+ if(!adminLoggedIn||firebaseUser?.uid!==ADMIN_UID){$('adminStatus').textContent='Akses admin diperlukan.';return;}
+ const file=$('lobbyIconFile').files?.[0], key=$('lobbyIconTarget').value;
+ if(!file){$('adminStatus').textContent='Pilih gambar ikon dari galeri.';return;}
+ if(!file.type.startsWith('image/')){$('adminStatus').textContent='File harus berupa gambar.';return;}
+ if(file.size>5*1024*1024){$('adminStatus').textContent='Ukuran file maksimal 5 MB.';return;}
+ $('adminStatus').textContent='Memproses ikon...';
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Gagal membaca gambar.'));reader.readAsDataURL(file)});
+  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Gambar tidak bisa dibuka.'));image.src=dataUrl});
+  const scale=Math.min(1,256/Math.max(img.width,img.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  let compressed=canvas.toDataURL('image/webp',0.82);if(!compressed.startsWith('data:image/webp'))compressed=canvas.toDataURL('image/png');
+  if(compressed.length>350000){$('adminStatus').textContent='Gambar ikon masih terlalu besar. Gunakan gambar yang lebih sederhana atau lebih kecil.';return;}
+  await set(ref(db,'lobbySettings/icons/'+key),compressed);
+  $('adminStatus').textContent='Berhasil! Ikon '+key+' diperbarui untuk semua pemain.';
+ }catch(error){console.error(error);$('adminStatus').textContent='Gagal menyimpan ikon: '+(error.code||error.message);}
+};
+window.resetLobbyIcon=async()=>{
+ if(!adminLoggedIn||firebaseUser?.uid!==ADMIN_UID){$('adminStatus').textContent='Akses admin diperlukan.';return;}
+ const key=$('lobbyIconTarget').value;
+ try{await set(ref(db,'lobbySettings/icons/'+key),null);$('lobbyIconFile').value='';$('lobbyIconPreview').style.display='none';$('adminStatus').textContent='Ikon '+key+' dikembalikan ke bawaan.';}
+ catch(error){$('adminStatus').textContent='Gagal memulihkan ikon: '+(error.code||error.message);}
+};
+$('lobbyIconFile').addEventListener('change',event=>{const file=event.target.files?.[0],preview=$('lobbyIconPreview');if(!file){preview.style.display='none';return;}preview.src=URL.createObjectURL(file);preview.style.display='block';});
 
 window.showPage=id=>{
  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
