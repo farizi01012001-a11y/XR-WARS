@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>XR WARS AR 3.8 SHARED UNIFIED ARENA</title>
+<title>XR WARS AR 3.9 HUMANOID PLAYERS</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:white;font-family:Arial,sans-serif}
@@ -654,55 +654,93 @@ function makePlayerLabel(name,hp){
  const texture=new THREE.CanvasTexture(canvas);texture.needsUpdate=true;
  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(1.45,.46,1);sprite.position.set(0,.92,0);return sprite;
 }
+function playerColorFromId(uid){
+ let hash=0;for(let i=0;i<String(uid).length;i++)hash=(hash*31+String(uid).charCodeAt(i))|0;
+ const palette=[0x22c8ff,0xff9b35,0xb17aff,0x42e39b,0xff557d,0xffd34e];
+ return palette[Math.abs(hash)%palette.length];
+}
 function createRemotePlayer(uid,data){
+ // Model robot humanoid yang sama dipakai untuk pemain Classic dan XR.
  const group=new THREE.Group();group.userData.playerUid=uid;
- const body=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,1),new THREE.MeshStandardMaterial({color:0x19a9db,metalness:.65,roughness:.25,emissive:0x06334a}));body.position.y=.15;group.add(body);
- const core=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),new THREE.MeshBasicMaterial({color:0x9df7ff}));core.position.set(0,.17,.26);group.add(core);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,8,32),new THREE.MeshBasicMaterial({color:0x3be7ff}));ring.rotation.x=Math.PI/2;ring.position.y=-.12;group.add(ring);
- group.add(makePlayerLabel(data.name,data.hp??1000));
- group.userData.body=body;group.userData.ring=ring;group.userData.label=group.children[group.children.length-1];
+ const accentColor=playerColorFromId(uid);
+ const armor=new THREE.MeshStandardMaterial({color:0x263b52,metalness:.82,roughness:.28});
+ const dark=new THREE.MeshStandardMaterial({color:0x101b2a,metalness:.72,roughness:.36});
+ const accent=new THREE.MeshStandardMaterial({color:accentColor,metalness:.68,roughness:.25,emissive:accentColor,emissiveIntensity:.12});
+ const glow=new THREE.MeshBasicMaterial({color:0x9af6ff});
+ const visor=new THREE.MeshStandardMaterial({color:0x061c2c,metalness:.35,roughness:.12,emissive:0x087da5,emissiveIntensity:.55});
+ const addBox=(parent,size,pos,material)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...size),material);m.position.set(...pos);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m};
+ const addSphere=(parent,r,pos,material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),material);m.position.set(...pos);parent.add(m);return m};
+ // torso, chest reactor and back unit
+ addBox(group,[.52,.66,.30],[0,1.12,0],armor);
+ addBox(group,[.39,.22,.035],[0,1.24,-.169],accent);
+ addSphere(group,.105,[0,1.22,-.205],glow);
+ addBox(group,[.34,.42,.22],[0,1.18,.245],dark);
+ addBox(group,[.20,.28,.12],[0,1.28,.36],accent);
+ // neck and head
+ addBox(group,[.16,.14,.16],[0,1.52,0],dark);
+ addBox(group,[.38,.34,.34],[0,1.76,-.015],armor);
+ addBox(group,[.30,.105,.035],[0,1.79,-.193],visor);
+ addBox(group,[.22,.025,.018],[0,1.79,-.216],glow);
+ // side head modules
+ addBox(group,[.075,.16,.19],[-.225,1.75,0],accent);addBox(group,[.075,.16,.19],[.225,1.75,0],accent);
+ // shoulders and articulated arms
+ const arms=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.36,1.39,0);group.add(shoulder);arms.push(shoulder);
+  addSphere(shoulder,.15,[0,0,0],accent);
+  addBox(shoulder,[.20,.40,.22],[side*.015,-.23,0],armor);
+  addBox(shoulder,[.22,.10,.235],[side*.015,-.12,-.005],accent);
+  const elbow=new THREE.Group();elbow.position.set(0,-.43,0);shoulder.add(elbow);
+  addSphere(elbow,.09,[0,0,0],dark);
+  addBox(elbow,[.16,.31,.18],[0,-.16,-.015],dark);
+  addBox(elbow,[.17,.09,.19],[0,-.20,-.015],accent);
+  addBox(elbow,[.14,.13,.15],[0,-.36,-.035],armor);
+  shoulder.userData.elbow=elbow;
+ }
+ // hips and articulated legs
+ const legs=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.15,.80,0);group.add(hip);legs.push(hip);
+  addBox(hip,[.22,.39,.24],[0,-.20,0],armor);
+  addBox(hip,[.235,.10,.255],[0,-.17,-.015],accent);
+  const knee=new THREE.Group();knee.position.set(0,-.40,0);hip.add(knee);
+  addSphere(knee,.085,[0,0,0],dark);
+  addBox(knee,[.18,.34,.20],[0,-.17,.015],dark);
+  addBox(knee,[.19,.12,.22],[0,-.18,-.09],accent);
+  addBox(knee,[.22,.12,.34],[0,-.37,-.07],armor);
+  hip.userData.knee=knee;
+ }
+ const label=makePlayerLabel(data.name,data.hp??1000);label.position.set(0,2.22,0);group.add(label);
+ group.userData={...group.userData,body:group,label,arms,legs,accent,armor,dark,visor,lastX:null,lastZ:null,moving:false,walkPhase:0,lastHp:data.hp??1000,lastName:data.name||'PLAYER'};
  (arenaRoot||scene).add(group);return group;
 }
 function refreshRemoteLabel(group,data){
  const old=group.userData.label;if(old){group.remove(old);old.material.map?.dispose();old.material.dispose();}
- const label=makePlayerLabel(data.name,data.hp??1000);group.add(label);group.userData.label=label;
- group.userData.body.material.color.setHex(data.alive===false?0x555b66:0x19a9db);
- group.userData.ring.material.color.setHex(data.alive===false?0x555b66:0x3be7ff);
+ const label=makePlayerLabel(data.name,data.hp??1000);label.position.set(0,2.22,0);group.add(label);group.userData.label=label;
+ const dead=data.alive===false;
+ group.userData.accent.color.setHex(dead?0x555b66:playerColorFromId(group.userData.playerUid));
+ group.userData.visor.emissive.setHex(dead?0x222222:0x087da5);
 }
 function syncRemotePlayers(players){
  if(!scene||!firebaseUser)return;
  const entries=Object.entries(players||{}).filter(([uid,p])=>uid!==firebaseUser.uid && p && p.online!==false).slice(0,3);
  const keep=new Set(entries.map(([uid])=>uid));
- for(const [uid,obj] of remotePlayerObjects){if(!keep.has(uid)){scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayerObjects.delete(uid)}}
+ for(const [uid,obj] of remotePlayerObjects){if(!keep.has(uid)){obj.parent?.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});remotePlayerObjects.delete(uid)}}
  const slots=[[-1.65,0,-3.2],[0,0,-4.0],[1.65,0,-3.2]];
  entries.forEach(([uid,data],i)=>{
   let obj=remotePlayerObjects.get(uid);if(!obj){obj=createRemotePlayer(uid,data);remotePlayerObjects.set(uid,obj)}
   if(obj.parent!==(arenaRoot||scene)){obj.parent?.remove(obj);(arenaRoot||scene).add(obj);}
   const pos=data.arenaPos;
-  if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)){obj.position.set(pos.x,0,pos.z);obj.rotation.y=Number(pos.yaw)||0;}
-  else obj.position.set(...slots[i]);
+  const target=pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)?new THREE.Vector3(pos.x,0,pos.z):new THREE.Vector3(...slots[i]);
+  if(obj.userData.lastX!==null){const dx=target.x-obj.userData.lastX,dz=target.z-obj.userData.lastZ;obj.userData.moving=(dx*dx+dz*dz)>.0009;if(obj.userData.moving)obj.rotation.y=Number(pos?.yaw)||Math.atan2(-dx,-dz);}
+  obj.userData.lastX=target.x;obj.userData.lastZ=target.z;obj.userData.targetPosition=target;
   obj.visible=data.alive!==false;
   const oldHp=obj.userData.lastHp,oldName=obj.userData.lastName;
-  if(oldHp!==(data.hp??1000)||oldName!==(data.name||'PLAYER')){refreshRemoteLabel(obj,data);obj.userData.lastHp=data.hp??1000;obj.userData.lastName=data.name||'PLAYER'}
+  if(oldHp!==(data.hp??1000)||oldName!==(data.name||'PLAYER')||obj.userData.lastAlive!==(data.alive!==false)){
+   refreshRemoteLabel(obj,data);obj.userData.lastHp=data.hp??1000;obj.userData.lastName=data.name||'PLAYER';obj.userData.lastAlive=data.alive!==false;
+  }
  });
  const hud=$('multiPlayers');if(hud){hud.textContent=entries.length?entries.map(([uid,p])=>`${p.name||'PLAYER'}: ${p.alive===false?'OUT':(p.hp??1000)+' HP'}`).join('  •  '):'MENUNGGU PEMAIN LAIN...'}
-}
-async function damageRemotePlayer(uid,amount=100){
- if(!activeRoomCode||!uid||uid===firebaseUser?.uid)return;
- const playerRef=ref(db,`rooms/${activeRoomCode}/players/${uid}`);
- try{
-  const result=await runTransaction(playerRef,current=>{
-   if(!current||current.alive===false||(current.hp??1000)<=0)return;
-   const hp=Math.max(0,(current.hp??1000)-amount);
-   return {...current,hp,alive:hp>0,lastEliminatedAt:hp===0?Date.now():(current.lastEliminatedAt||0)};
-  });
-  if(result.committed && result.snapshot.val()?.alive===false){
-   score+=1;updateHUD();toast('PLAYER ELIMINATED! +1 KILL');
-   setTimeout(async()=>{
-    try{await update(playerRef,{hp:1000,alive:true});}catch(e){console.warn(e)}
-   },5000);
-  }else if(result.committed){toast('PLAYER HIT • -100 HP');}
- }catch(e){console.error(e);toast('Hit belum tersinkron: '+e.message)}
 }
 function resetMultiplayerArena(){
  for(const obj of remotePlayerObjects.values())obj.parent?.remove(obj);
@@ -993,7 +1031,12 @@ function render(time,frame){
    if(classicMove.right)move.add(right);if(classicMove.left)move.sub(right);
    if(move.lengthSq()>0){move.normalize().multiplyScalar(speed);camera.position.add(move);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8.35,8.35);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-8.35,8.35);}
   }
-  for(const obj of remotePlayerObjects.values()){obj.rotation.y+=.006;if(obj.userData.ring)obj.userData.ring.rotation.z+=.012;}
+  for(const obj of remotePlayerObjects.values())if(obj.visible){
+   if(obj.userData.targetPosition)obj.position.lerp(obj.userData.targetPosition,.28);
+   const gait=obj.userData.moving?Math.sin(time*.014):0;
+   obj.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?1:-1)*.62;leg.userData.knee.rotation.x=Math.max(0,-gait*(i===0?1:-1))*.55;});
+   obj.userData.arms.forEach((arm,i)=>{arm.rotation.x=-gait*(i===0?1:-1)*.48;arm.userData.elbow.rotation.x=-.12;});
+  }
   const camPos=getLocalArenaPosition()?new THREE.Vector3(getLocalArenaPosition().x,1.6,getLocalArenaPosition().z):new THREE.Vector3();
   drones.forEach(d=>{
    const u=d.userData;u.phase+=.018;d.position.y=u.baseY+Math.sin(time*.0015+u.phase)*.12;
