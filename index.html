@@ -148,7 +148,7 @@ button{color:white;cursor:pointer;font-weight:bold}
 .spawn:disabled{opacity:.5}
 .medkit{border:2px solid #9cffb0;background:#12613e;padding:14px 10px;border-radius:8px;font-size:12px}.medkit:disabled{opacity:.45}
 #medkitText{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:8;background:#073d2eee;border:2px solid #72ff9a;border-radius:10px;padding:14px 20px;font-weight:bold;text-align:center;display:none;white-space:nowrap}
-#respawnOverlay{position:absolute;inset:0;z-index:9;background:#020817d9;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-weight:bold}#respawnOverlay strong{font-size:clamp(42px,9vw,80px);color:#65eaff}
+#respawnOverlay{position:absolute;inset:0;z-index:20;background:radial-gradient(ellipse at center,#172b46f5,#020611f7 75%);display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-weight:bold;padding:22px}.eliminated-title{font-size:clamp(34px,8vw,68px);font-weight:1000;letter-spacing:2px;color:#ff5d65;text-shadow:0 0 24px #ff263c99}.eliminated-subtitle{font-size:clamp(13px,2.5vw,18px);color:#d5e5f4;margin:14px 0 26px}#respawnAction{border:2px solid #8cecff;border-radius:12px;padding:16px 24px;background:linear-gradient(135deg,#087fbd,#123c78);color:white;font-size:clamp(14px,2.8vw,20px);font-weight:900;box-shadow:0 0 25px #168bd977}#respawnOverlay strong{font-size:clamp(76px,18vw,140px);line-height:1.1;color:#65eaff;text-shadow:0 0 30px #28bfff}#respawnHint{margin-top:12px;color:#b9eaff;letter-spacing:2px;font-size:clamp(12px,2.5vw,17px)}
 .bottom{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);font-size:11px;color:#d6e8f5;white-space:nowrap;text-align:center}
 #toast{position:absolute;z-index:30;bottom:23%;left:50%;transform:translateX(-50%);background:#062747ee;border:1px solid #40d7ff;padding:12px 18px;max-width:90%;text-align:center;display:none}
 #landscape{display:none;position:fixed;z-index:99;inset:0;background:#06152c;align-items:center;justify-content:center;text-align:center;padding:30px}
@@ -339,7 +339,7 @@ button{color:white;cursor:pointer;font-weight:bold}
    <button class="spawn" id="spawnButton" onclick="startPhase()">SPAWN<br>PHASE</button>
    <button class="fire" id="fireButton" onclick="fireLaser()">FIRE</button>
   </div>
-  <div id="medkitText">🩹 MEDKIT: 7</div><div id="respawnOverlay"><div>PLAYER ELIMINATED</div><strong id="respawnCount">3</strong><div>RESPAWNING...</div></div>
+  <div id="medkitText">🩹 MEDKIT: 7</div><div id="respawnOverlay"><div class="eliminated-title">ANDA TERELIMINASI</div><div class="eliminated-subtitle">Kamu tereliminasi dalam pertandingan</div><button id="respawnAction" onclick="startRespawnCountdown()">RESPAWN / HIDUP KEMBALI</button><strong id="respawnCount" style="display:none">5</strong><div id="respawnHint" style="display:none">BERSIAP UNTUK KEMBALI...</div></div>
   <div class="bottom"><b id="modeLabel">SOLO</b> • PHASE <b id="phaseLabel">0/5</b> • DRONES <b id="droneLabel">0</b> • KILLS <b id="killLabel">0</b> • TIME <b id="timer">90</b></div>
  </div>
 </section>
@@ -1129,21 +1129,31 @@ function respawnPlayer(){
  respawning=true;cancelMedkit();
  clearTimeout(reloadTimer);isReloading=false;$('reloadText').style.display='none';
  $('fireButton').disabled=true;$('medkitButton').disabled=true;
+ clearInterval(respawnTimer);respawnTimer=null;
  $('respawnOverlay').style.display='flex';
- let remaining=3;$('respawnCount').textContent=remaining;
- toast('KAMU TERELIMINASI • RESPAWN 3 DETIK');
- clearInterval(respawnTimer);
- respawnTimer=setInterval(()=>{
-  remaining--;$('respawnCount').textContent=remaining;
-  if(remaining<=0){
-   clearInterval(respawnTimer);respawnTimer=null;playerHealth=1000;updateHealth();if(multiplayerActive&&firebaseUser)update(ref(db,`rooms/${activeRoomCode}/players/${firebaseUser.uid}`),{hp:1000,alive:true}).catch(console.warn);
-   enemyProjectiles.forEach(p=>scene.remove(p.mesh));enemyProjectiles=[];
-   invulnerableUntil=performance.now()+2500;respawning=false;
-   $('respawnOverlay').style.display='none';$('fireButton').disabled=false;$('medkitButton').disabled=false;
-   sound(300,850,.3,'triangle',.18);toast('RESPAWN BERHASIL • HP PENUH');
-  }
- },1000);
+ $('respawnAction').style.display='block';
+ $('respawnCount').style.display='none';
+ $('respawnHint').style.display='none';
+ toast('ANDA TERELIMINASI');
 }
+window.startRespawnCountdown=()=>{
+ if(!respawning||!gameRunning||respawnTimer)return;
+ $('respawnAction').style.display='none';
+ $('respawnCount').style.display='block';
+ $('respawnHint').style.display='block';
+ let remaining=5;$('respawnCount').textContent=remaining;
+ respawnTimer=setInterval(()=>{
+  remaining--;
+  if(remaining>0){$('respawnCount').textContent=remaining;return;}
+  clearInterval(respawnTimer);respawnTimer=null;
+  playerHealth=1000;updateHealth();
+  if(multiplayerActive&&firebaseUser)update(ref(db,`rooms/${activeRoomCode}/players/${firebaseUser.uid}`),{hp:1000,alive:true}).catch(console.warn);
+  enemyProjectiles.forEach(p=>scene.remove(p.mesh));enemyProjectiles=[];
+  invulnerableUntil=performance.now()+2500;respawning=false;
+  $('respawnOverlay').style.display='none';$('fireButton').disabled=false;$('medkitButton').disabled=false;
+  sound(300,850,.3,'triangle',.18);toast('RESPAWN BERHASIL • HP PENUH');
+ },1000);
+};
 function updateHUD(){
  $('ammoCount').textContent=ammo;$('droneLabel').textContent=drones.length;$('killLabel').textContent=score;
  const stack=$('ammoStack');stack.innerHTML='';
