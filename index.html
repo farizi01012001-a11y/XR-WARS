@@ -1330,6 +1330,28 @@ window.toggleAim=()=>{
  camera.fov=aiming?48:70;camera.updateProjectionMatrix();
  $('crosshair').style.fontSize=aiming?'35px':'25px';
 };
+// FIX 3.14: damage multiplayer dikirim ke data pemain target di Firebase.
+async function damageRemotePlayer(uid, amount=100){
+ if(!multiplayerActive||!activeRoomCode||!firebaseUser||!uid||uid===firebaseUser.uid)return;
+ const targetRef=ref(db,`rooms/${activeRoomCode}/players/${uid}`);
+ try{
+  const damage=Math.max(1,Math.min(250,Number(amount)||100));
+  const result=await runTransaction(targetRef,current=>{
+   if(!current||current.online===false||current.alive===false)return;
+   const oldHp=Number.isFinite(Number(current.hp))?Number(current.hp):1000;
+   const hp=Math.max(0,oldHp-damage);
+   return {...current,hp,alive:hp>0,lastHitBy:firebaseUser.uid,lastHitAt:Date.now()};
+  },{applyLocally:false});
+  if(result.committed){
+   const target=result.snapshot.val();
+   if(target)toast(target.hp<=0?'TARGET ELIMINATED!':'HIT! -'+damage+' HP');
+  }
+ }catch(error){
+  console.error('Multiplayer damage Firebase error:',error);
+  toast('DAMAGE GAGAL • PERIKSA FIREBASE RULES');
+ }
+}
+
 window.fireLaser=()=>{
  if((!xrSession&&!classicActive)||!gameRunning||paused||isReloading||medkitBusy||respawning)return;
  const now=performance.now();if(now-lastShot<280)return;lastShot=now;
